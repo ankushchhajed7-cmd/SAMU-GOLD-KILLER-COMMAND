@@ -76,6 +76,12 @@ ad = L.advice({ level: 'GREEN' }, upT); ok(ad.go === 'YES' && ad.win === 30 && a
 ad = L.advice({ level: 'RED' }, sideT); ok(ad.go === 'NO' && /AVOID/.test(ad.title), 'RED -> AVOID');
 ok(html.includes('id="anaBtn"') && html.includes("$('anaBtn').onclick = runAnalysis"), 'ANALYSIS button -> jaanch (runAnalysis)');
 ok(/7000/.test(html) && /AN_STEPS = \[/.test(html), 'ANALYSIS ~7 sec ki jaanch, phir signal');
+// news patti (v1.4.1)
+const nT = 1800000000;
+const tk = L.newsTicker([[nT + 7200, 'USD CPI m/m'], [nT + 1200, 'USD NFP'], [nT - 600, 'USD Old'], [nT - 7200, 'USD Gaya'], [nT + 90000, 'USD Kal']], nT);
+ok(tk.length === 3 && tk[0].name === 'Old' && tk[1].name === 'NFP' && tk[2].name === 'CPI m/m', 'patti: abhi aayi + agle 24 ghante, samay se');
+ok(tk[1].hot && tk[1].left === '20 min me' && !tk[2].hot && tk[2].left === '2 ghante 0 min me' && tk[2].soon, 'patti: 30 min = laal, 2 ghante = peela');
+ok(html.includes('id="tickRl"') && /renderTicker\(now\)/.test(html), 'START ON ke neeche news patti');
 // START ka hisaab (v1.4.0)
 const cS = 1800000000;
 let cv = L.cycView({ s: cS, px: 3597.73, bal: 12750.91, win: 30, tp: 1, d: cS + 150, e: cS + 552, epx: 3604.1, bal2: 12756.63, pl: 5.72, why: 'SAFE EXIT: 5 min me $6.1 move', cl: 'BUY x', lv: 5, dd: -29.26, early: true }, cS + 9999);
