@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//|                                   SAMU GOLD KILLER v1.11.mq5       |
+//|                                   SAMU GOLD KILLER v1.12.mq5       |
 //|                                   Ankush New Vision                |
 //|                                                                    |
 //|  "GOLD KILLER V10" (MT4, InstaForex 72929366, magic 666888) ka     |
@@ -35,6 +35,13 @@
 //|  XAUUSDm (3 digit) / XAUUSD (2 digit) dono par same chalega.       |
 //|                                                                    |
 //|  CHANGELOG                                                         |
+//|  v1.12 (02-Dec-2026) HAR START KA HISAAB (pichhle 3):              |
+//|   - START par: samay, gold price, balance. Band (START khatam + sab|
+//|     trade band) par: samay, balance, nateeja (sirf is EA ke deal), |
+//|     kyun band (TP poore / window khatam / SAFE EXIT + wajah / STOP |
+//|     / CLOSE ALL), aakhri close kaise hua, max level, sabse bura    |
+//|     floating. status.json "cyc" (pichhle 3) + "cycNow" (chalu).    |
+//|     File: MQL5\Files (Common) SGK_cyc_<magic>.txt (restart safe).  |
 //|  v1.11 (02-Dec-2026) NEWS TIME = TRADE NAHI (START dabane par bhi):|
 //|   - v1.07 se START dabane par news filter hat jaata tha. Ab badi   |
 //|     USD news se NewsBeforeMin (30) min pehle se NewsAfterMin (30)  |
@@ -135,7 +142,7 @@
 //|  v1.00 (18-Nov-2026) Pehla build.                                  |
 //+------------------------------------------------------------------+
 #property copyright "Ankush New Vision"
-#property version   "1.11"
+#property version   "1.12"
 
 #include <Trade\Trade.mqh>
 
@@ -282,6 +289,13 @@ int      todayCycles = 0;
 datetime statsAt     = 0;
 double   worstFloat  = 0;
 int      worstDay    = -1;
+//--- v1.12 START ka hisaab
+bool     cycOn       = false;
+long     cycS        = 0, cycDisT = 0;
+double   cycPx       = 0, cycBal = 0, cycDD = 0;
+int      cycWin      = 0, cycTP = 0, cycLv = 0;
+string   cycWhy      = "", cycCl = "";
+string   cycRec[];                                    // pichhle 3 (naya pehle), har ek JSON
 
 //+------------------------------------------------------------------+
 int OnInit()
@@ -298,6 +312,7 @@ int OnInit()
    gvArm  = "SGK5_" + IntegerToString(MagicNumber) + "_" + _Symbol + "_";
    initT = (long)TimeGMT();                               // v1.08
    LoadArm();                                             // v1.05
+   CycLoad();                                             // v1.12
    if(armed && !MQLInfoInteger(MQL_TESTER))               // v1.08: purana START kabhi wapas nahi
    {
       armed = false; SaveArm();
@@ -330,6 +345,7 @@ void OnTimer()
    UpdateTime();                                          // v1.04
    UpdateCalm();                                          // v1.05
    SafeCheck();                                           // v1.10
+   CycTrack();                                            // v1.12
    Remote();                                              // v1.05
    if(ShowPanel) Panel();
 }
@@ -446,6 +462,7 @@ void CloseSide(int side, string why)
    statsAt = 0;                                 // dashboard stats turant refresh
    pushNow = true;                              // v1.05: app ko turant khabar
    Print("SAMU GOLD KILLER: ", (side == 0 ? "BUY" : "SELL"), " basket band - ", why);
+   if(cycOn && StringLen(cycCl) < 200) cycCl += (cycCl == "" ? "" : "; ") + (side == 0 ? "BUY " : "SELL ") + why;   // v1.12
 }
 
 double SpreadUSD()
@@ -717,7 +734,7 @@ void HandleSide(int side)
    // v1.05: window ke baad (ya STOP ke baad) basket thoda bhi profit me -> band
    if(ControlMode == CTRL_APP && EndCloseUSD >= 0 && s.count > 0 && !WindowOpen() && s.profit >= EndCloseUSD)
    {
-      CloseSide(side, StringFormat("Window ke baad profit $%.2f (%d trades)", s.profit, s.count));
+      CloseSide(side, StringFormat("START band ke baad profit $%.2f (%d trades)", s.profit, s.count));
       return;
    }
 
@@ -1104,7 +1121,7 @@ void Panel()
    int rx = W - m;
    Lbl("clk", rx, y + PX(0.6), StringFormat("%02d:%02d", it.hour, it.min), F_SERIF, FS(4.4), C_CREAM, 1);
    Lbl("day", rx, y + PX(6.4), Spaced("IST · " + days[it.day_of_week] + " " + IntegerToString(it.day) + " " + mons[it.mon - 1]), F_B, FS(1.5), C_GOLD, 1);
-   Lbl("srv", rx, y + PX(8.6), "Server " + TimeToString(TimeTradeServer(), TIME_MINUTES) + "  ·  v1.11", F_B, FS(1.5), C_MUTED, 1);
+   Lbl("srv", rx, y + PX(8.6), "Server " + TimeToString(TimeTradeServer(), TIME_MINUTES) + "  ·  v1.12", F_B, FS(1.5), C_MUTED, 1);
    y += PX(11.6);
    Rect("hr1", m, y, CW, 1, C_LINE, C_LINE);
    y += PX(1.0);
@@ -1331,6 +1348,86 @@ bool WindowOpen()
    return armed && (long)TimeGMT() < armEnd;
 }
 
+// v1.12: START ka hisaab ---------------------------------------------
+void CycTrack()
+{
+   if(!cycOn) return;
+   SideInfo b, s; Collect(0, b); Collect(1, s);
+   cycLv = MathMax(cycLv, MathMax(b.count, s.count));
+   double fl = (b.count > 0 ? b.profit : 0) + (s.count > 0 ? s.profit : 0);
+   if(fl < cycDD) cycDD = fl;
+   if(!armed && b.count + s.count == 0) CycEnd("");
+}
+
+double CycPL(long fromGmt)                                // sirf is EA (magic + symbol) ke deal
+{
+   long off = (long)TimeTradeServer() - (long)TimeGMT();
+   if(!HistorySelect((datetime)(fromGmt + off - 5), TimeTradeServer() + 60)) return 0;
+   double pl = 0;
+   for(int i = HistoryDealsTotal() - 1; i >= 0; i--)
+   {
+      ulong d = HistoryDealGetTicket(i);
+      if(d == 0) continue;
+      if(HistoryDealGetString(d, DEAL_SYMBOL) != _Symbol || HistoryDealGetInteger(d, DEAL_MAGIC) != MagicNumber) continue;
+      pl += HistoryDealGetDouble(d, DEAL_PROFIT) + HistoryDealGetDouble(d, DEAL_SWAP) + HistoryDealGetDouble(d, DEAL_COMMISSION);
+   }
+   return pl;
+}
+
+void CycEnd(string force)
+{
+   if(!cycOn) return;
+   cycOn = false;
+   long e = (long)TimeGMT();
+   double pl = CycPL(cycS);
+   string why = force != "" ? force : (cycWhy != "" ? cycWhy : "band");
+   int dis = cycDisT > 0 ? (int)((cycDisT - cycS) / 60) : (int)((e - cycS) / 60);
+   bool early = StringFind(why, "window khatam") < 0 && dis < cycWin;
+   string r = "{\"s\":" + IntegerToString(cycS) + ",\"px\":" + JD(cycPx, _Digits) + ",\"bal\":" + JD(cycBal) + ",\"win\":" + IntegerToString(cycWin) + ",\"tp\":" + IntegerToString(cycTP)
+            + ",\"d\":" + IntegerToString(cycDisT) + ",\"e\":" + IntegerToString(e) + ",\"epx\":" + JD(SymbolInfoDouble(_Symbol, SYMBOL_BID), _Digits)
+            + ",\"bal2\":" + JD(cycBal + pl) + ",\"pl\":" + JD(pl) + ",\"why\":\"" + JEsc(why) + "\",\"cl\":\"" + JEsc(cycCl) + "\""
+            + ",\"lv\":" + IntegerToString(cycLv) + ",\"dd\":" + JD(cycDD) + ",\"early\":" + (early ? "true" : "false") + "}";
+   int n = MathMin(ArraySize(cycRec), 2);
+   string keep[]; ArrayResize(keep, n + 1); keep[0] = r;
+   for(int i = 0; i < n; i++) keep[i + 1] = cycRec[i];
+   ArrayResize(cycRec, n + 1);
+   for(int i = 0; i <= n; i++) cycRec[i] = keep[i];
+   CycSave(); pushNow = true;
+   Print("SAMU GOLD KILLER: START ka hisaab - ", why, " · ", JD(pl));
+}
+
+string CycFile() { return "SGK_cyc_" + IntegerToString(MagicNumber) + ".txt"; }
+
+void CycSave()
+{
+   if(MQLInfoInteger(MQL_TESTER)) return;
+   string all = "";
+   for(int i = 0; i < ArraySize(cycRec); i++) all += (i ? "~" : "") + cycRec[i];
+   FileWrite1(CycFile(), all);
+}
+
+void CycLoad()
+{
+   ArrayResize(cycRec, 0);
+   if(MQLInfoInteger(MQL_TESTER)) return;
+   string all = FileRead1(CycFile());
+   if(all == "") return;
+   string parts[]; int n = StringSplit(all, '~', parts);
+   ArrayResize(cycRec, MathMin(n, 3));
+   for(int i = 0; i < ArraySize(cycRec); i++) cycRec[i] = parts[i];
+}
+
+string CycJson()
+{
+   string j = ",\"cyc\":[";
+   for(int i = 0; i < ArraySize(cycRec); i++) j += (i ? "," : "") + cycRec[i];
+   j += "]";
+   if(cycOn) j += ",\"cycNow\":{\"s\":" + IntegerToString(cycS) + ",\"px\":" + JD(cycPx, _Digits) + ",\"bal\":" + JD(cycBal) + ",\"win\":" + IntegerToString(cycWin) + ",\"tp\":" + IntegerToString(cycTP)
+                  + ",\"d\":" + IntegerToString(cycDisT) + ",\"why\":\"" + JEsc(cycWhy) + "\",\"cl\":\"" + JEsc(cycCl) + "\",\"lv\":" + IntegerToString(cycLv) + ",\"dd\":" + JD(cycDD) + "}";
+   else j += ",\"cycNow\":null";
+   return j;
+}
+
 // v1.11: news ke 30 min pehle / baad START nahi (tester me calendar nahi)
 bool NewsStartBlock()
 {
@@ -1374,6 +1471,9 @@ void Arm(int winMin, int maxTP)
    maxTP  = MathMax(1, MathMin(20, maxTP));
    armed = true; armT0 = (long)TimeGMT(); armEnd = armT0 + winMin * 60; armTP = 0; armMaxTP = maxTP;
    safeOn = false; safeWhy = ""; safeT = 0; armPx = SymbolInfoDouble(_Symbol, SYMBOL_BID);   // v1.10
+   if(cycOn) CycEnd("naya START aaya (pichhla poora nahi hua tha)");                        // v1.12
+   cycOn = true; cycS = armT0; cycPx = armPx; cycBal = AccountInfoDouble(ACCOUNT_BALANCE);
+   cycWin = winMin; cycTP = maxTP; cycLv = 0; cycDD = 0; cycWhy = ""; cycCl = ""; cycDisT = 0;
    SaveArm(); pushNow = true;
    Print("SAMU GOLD KILLER: START - window ", winMin, " min (", GmtHM(armEnd), " IST tak), max ", maxTP, " TP");
 }
@@ -1466,6 +1566,7 @@ void Disarm(string why)
    if(!armed) return;
    armed = false; SaveArm(); pushNow = true;
    if(ControlMode == CTRL_APP) inTime = false;            // v1.10: turant (timer ka intezaar nahi)
+   if(cycOn && cycWhy == "") { cycWhy = why; cycDisT = (long)TimeGMT(); }   // v1.12
    Print("SAMU GOLD KILLER: START band - ", why);
 }
 
@@ -1691,7 +1792,7 @@ string BuildStatus()
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double flt = b.profit + s.profit;
 
-   string j = "{\"v\":1,\"ea\":\"1.11\",\"t\":" + IntegerToString(now);
+   string j = "{\"v\":1,\"ea\":\"1.12\",\"t\":" + IntegerToString(now);
    j += ",\"acc\":\"" + acc + "\",\"srv\":\"" + JEsc(AccountInfoString(ACCOUNT_SERVER)) + "\",\"sym\":\"" + _Symbol + "\"";
    j += ",\"bid\":" + JD(bid, _Digits) + ",\"ask\":" + JD(ask, _Digits) + ",\"sp\":" + JD(ask - bid);
    j += ",\"bal\":" + JD(AccountInfoDouble(ACCOUNT_BALANCE)) + ",\"eq\":" + JD(AccountInfoDouble(ACCOUNT_EQUITY)) + ",\"fl\":" + JD(flt) + ",\"tp\":" + JD(BasketTP_USD);
@@ -1717,6 +1818,7 @@ string BuildStatus()
    j += ",\"today\":{\"pl\":" + JD(todayPL) + ",\"cyc\":" + IntegerToString(todayCycles) + ",\"worst\":" + JD(MathMin(worstFloat, flt)) + "}";
    j += ",\"lastCmd\":{\"id\":" + DoubleToString(lastCmdId, 0) + ",\"cmd\":\"" + JEsc(lastCmdName) + "\",\"res\":\"" + JEsc(lastCmdRes) + "\",\"t\":" + IntegerToString(lastCmdT) + "}";
    j += ",\"banner\":{\"t\":\"" + JEsc(bt) + "\",\"m\":\"" + JEsc(bm) + "\",\"k\":\"" + (bk == 0 ? "g" : (bk == 2 ? "r" : "a")) + "\"}";
+   j += CycJson();                                                              // v1.12
    // trades (naye pehle, max 25)
    j += ",\"trades\":[";
    int tn = 0;

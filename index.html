@@ -317,6 +317,10 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
   <!-- TRADES -->
   <section class="pg" id="pg-trd">
     <div class="sec">
+      <span class="lbl">Pichhle 3 START ka hisaab</span>
+      <div id="cycs"><div class="panel empty">EA v1.12 se START ka hisaab yahan aayega</div></div>
+    </div>
+    <div class="sec">
       <span class="lbl">Khule trade</span>
       <div class="panel" style="padding:8px 10px">
         <table><thead><tr><th>Type</th><th>Lot</th><th>Price</th><th>Time</th><th>P&amp;L</th></tr></thead><tbody id="trades"><tr><td colspan="5" class="empty">Koi khula trade nahi</td></tr></tbody></table>
@@ -403,7 +407,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
           <li>GitHub → Settings → Developer settings → Fine-grained token → sirf <code>SAMU-GOLD-KILLER-COMMAND</code> repo → Contents: Read and write.</li>
           <li>Wahi token yahan PIN ke saath save karo.</li>
           <li>VPS par MT5 → Tools → Options → Expert Advisors → "Allow WebRequest" me <code>https://api.github.com</code> jodo.</li>
-          <li>EA <code>SAMU GOLD KILLER v1.11</code> chart par lagao, <code>ControlMode</code> = APP, token khaali. Dashboard par JODO CODE aayega.</li>
+          <li>EA <code>SAMU GOLD KILLER v1.12</code> chart par lagao, <code>ControlMode</code> = APP, token khaali. Dashboard par JODO CODE aayega.</li>
           <li>Upar "EA jodo" me wo code likho → EA jodo.</li>
           <li>Status upar hara "EA LIVE" dikhe to sab theek.</li>
         </ol>
@@ -557,6 +561,25 @@ var SGK = (function () {
     if (safe) return { mode: 'safe', f: 1, col: 'RED', why: st.safe.why || '' };
     return { mode: 'idle', f: Math.max(0.04, 1 - v.score / 100), col: v.level };
   };
+  // v1.4.0: ek START (cycle) ka hisaab -> dikhane layak lines. c: EA ka cyc record (ya cycNow + live)
+  L.cycView = function (c, now) {
+    var ist = function (g) { return g ? L.hm(L.istMin(g)) : '—'; };
+    var end = c.e || 0, run = !end;
+    var mins = Math.max(0, Math.round(((end || now) - c.s) / 60));
+    var dMin = c.d ? Math.max(0, Math.round((c.d - c.s) / 60)) : null;
+    var why = c.why || '';
+    var kind = run ? 'CHALU' : /^SAFE EXIT/.test(why) ? 'SAFE EXIT' : /^TP poore/.test(why) ? 'TP POORE' : /window khatam/.test(why) ? 'WINDOW KHATAM' : /STOP/.test(why) ? 'STOP' : /CLOSE ALL/.test(why) ? 'CLOSE ALL' : 'BAND';
+    var reason;
+    if (run) reason = why ? 'START band: ' + why + ' — basket profit ka intezaar' : 'Chal raha hai · window ' + c.win + ' min';
+    else if (kind === 'SAFE EXIT') reason = 'Jaldi band (' + dMin + ' min par, window ' + c.win + ' min): khatra — ' + why.replace(/^SAFE EXIT:\s*/, '');
+    else if (kind === 'TP POORE') reason = (c.early ? 'Jaldi poora (' + dMin + ' min me) — ' : '') + c.tp + ' TP mil gaya';
+    else if (kind === 'WINDOW KHATAM') reason = c.win + ' min poore — khuli basket profit par band';
+    else if (kind === 'STOP') reason = 'Aapne PROFIT ME BAND / STOP dabaya (' + dMin + ' min par)';
+    else if (kind === 'CLOSE ALL') reason = 'Aapne CLOSE ALL dabaya (' + dMin + ' min par)';
+    else reason = why;
+    return { kind: kind, run: run, start: ist(c.s), end: run ? '—' : ist(end), mins: mins, dMin: dMin, reason: reason,
+      pl: run ? null : c.pl, bal: c.bal, bal2: run ? null : c.bal2, px: c.px, epx: c.epx, lv: c.lv || 0, dd: c.dd || 0, cl: c.cl || '', early: !!c.early, win: c.win, tp: c.tp };
+  };
   // v1.3.1: news ke 30 min pehle se 30 min baad tak START mana (EA v1.11 bhi mana karta hai)
   L.newsLock = function (nw) {
     nw = nw || {};
@@ -630,7 +653,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.3.1';
+var APP_VERSION = '1.4.0';
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -936,7 +959,7 @@ function render() {
   if (!S.ok && S.err) { $('liveTxt').textContent = 'GitHub se nahi juda'; $('liveSub').textContent = S.err; }
   else if (on) { $('liveTxt').innerHTML = '<span class="g">EA LIVE</span> · ' + esc(st.sym || '') + ' · ' + esc(st.acc || ''); $('liveSub').textContent = 'v' + (st.ea || '?') + ' · ' + (now - st.t) + ' sec pehle · ' + (token ? 'buttons chalu' : 'sirf dekhna'); }
   else if (st) { $('liveTxt').innerHTML = '<span class="r blink">EA OFFLINE</span>'; $('liveSub').textContent = 'Aakhri khabar ' + Math.round((now - st.t) / 60) + ' min pehle — VPS / MT5 dekho'; }
-  else { $('liveTxt').textContent = 'EA ka status nahi mila'; $('liveSub').textContent = token ? 'EA v1.11 lagao → Settings → EA jodo' : 'Settings me token daalo'; }
+  else { $('liveTxt').textContent = 'EA ka status nahi mila'; $('liveSub').textContent = token ? 'EA v1.12 lagao → Settings → EA jodo' : 'Settings me token daalo'; }
   if (st && !on) alertOnce('off', 'EA OFFLINE', 'VPS / MT5 dekho', 330); else clearAlert('off');
 
   // analysis inputs
@@ -990,7 +1013,7 @@ function render() {
     bt = st.banner && st.banner.t || 'STATUS'; bm = st.banner && st.banner.m || ''; var k = st.banner && st.banner.k || 'a';
     bc = k === 'g' ? 'bn-g' : k === 'r' ? 'bn-r' : 'bn-a'; blink = k === 'r';
     if (!on) { bt = 'OFFLINE'; bm = 'EA ka status ' + Math.round((now - st.t) / 60) + ' min se nahi aaya. VPS, MT5 aur WebRequest dekho.'; bc = 'bn-r'; blink = true; }
-  } else if (token || localStorage.getItem('sgkc_tok')) { bt = 'INTEZAAR'; bm = 'EA v1.11 chart par lagao, dashboard ka JODO CODE Settings → EA jodo me likho.'; }
+  } else if (token || localStorage.getItem('sgkc_tok')) { bt = 'INTEZAAR'; bm = 'EA v1.12 chart par lagao, dashboard ka JODO CODE Settings → EA jodo me likho.'; }
   var ban = $('banner'); ban.className = 'banner ' + bc + (blink ? ' glow' : '');
   $('banT').textContent = bt; $('banT').className = blink ? 'blink' : ''; $('banM').textContent = bm;
   if (st && st.banner && st.banner.k === 'r' && on) alertOnce('ban_' + st.banner.t, 'SAMU GOLD KILLER: ' + st.banner.t, st.banner.m, 440); else clearAlert('ban_' + (st && st.banner ? st.banner.t : ''));
@@ -1057,7 +1080,30 @@ function renderAnalysis(st, bars, r30, r60, slot, reg, nn, v, now) {
   $('lastPx').textContent = st && st.bid ? ('Bid ' + (+st.bid).toFixed(2) + ' · spread $' + (+st.sp).toFixed(2)) : '';
   if ($('pg-ana').classList.contains('on')) drawChart();
 }
+function renderCycles(st) {
+  var el = $('cycs'), list = [];
+  if (st && st.cycNow) list.push(st.cycNow);
+  (st && st.cyc || []).forEach(function (c) { list.push(c); });
+  list = list.slice(0, 3);
+  if (!list.length) { el.innerHTML = '<div class="panel empty">' + (st && st.cyc ? 'Abhi koi START nahi hua' : 'EA v1.12 se START ka hisaab yahan aayega') + '</div>'; return; }
+  var now = nowSec();
+  el.innerHTML = list.map(function (c) {
+    var x = L.cycView(c, now), fl = x.run && st ? ((st.buy && st.buy.n ? st.buy.pl : 0) + (st.sell && st.sell.n ? st.sell.pl : 0)) : null;
+    var plv = x.run ? fl : x.pl, col = plv === null ? '' : plv >= 0 ? 'g' : 'r';
+    var tag = x.run ? '<span class="tag a">CHALU</span>' : x.kind === 'SAFE EXIT' ? '<span class="tag r">SAFE EXIT</span>' : x.kind === 'TP POORE' ? '<span class="tag g">TP POORE</span>' : '<span class="tag">' + x.kind + '</span>';
+    var h = '<div class="panel" style="margin-bottom:10px">';
+    h += '<div class="kv" style="border-top:0;padding-top:0"><span><b>START ' + x.start + ' IST</b> · ' + x.win + 'm / ' + x.tp + ' TP</span>' + tag + '</div>';
+    h += '<div class="kv"><span class="muted">Shuru</span><b>Gold ' + (+x.px).toFixed(2) + ' · Balance ' + L.money(x.bal) + '</b></div>';
+    h += '<div class="kv"><span class="muted">Band</span><b>' + (x.run ? 'abhi chal raha (' + x.mins + ' min)' : x.end + ' IST (' + x.mins + ' min) · Gold ' + (+x.epx).toFixed(2) + ' · Balance ' + L.money(x.bal2)) + '</b></div>';
+    h += '<div class="kv"><span class="muted">' + (x.run ? 'Abhi floating' : 'Nateeja') + '</span><b class="' + col + '" style="font-size:18px">' + (plv === null ? '—' : L.money(plv, true)) + '</b></div>';
+    h += '<div class="kv"><span class="muted">Kyun band</span><b class="' + (x.early || x.kind === 'SAFE EXIT' ? 'a' : '') + '">' + esc(x.reason) + '</b></div>';
+    if (x.cl) h += '<div class="kv"><span class="muted">Trade kaise band</span><b style="font-weight:500;font-size:13px">' + esc(x.cl) + '</b></div>';
+    h += '<div class="kv"><span class="muted">Max level · sabse bura</span><b>L' + x.lv + ' · <span class="' + (x.dd < 0 ? 'r' : '') + '">' + L.money(x.dd, true) + '</span></b></div>';
+    return h + '</div>';
+  }).join('');
+}
 function renderTrades(st) {
+  renderCycles(st);
   var tb = $('trades');
   var tr = st && st.trades || [];
   tb.innerHTML = tr.length ? tr.map(function (t) {

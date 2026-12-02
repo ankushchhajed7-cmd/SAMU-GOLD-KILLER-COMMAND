@@ -76,6 +76,15 @@ ad = L.advice({ level: 'GREEN' }, upT); ok(ad.go === 'YES' && ad.win === 30 && a
 ad = L.advice({ level: 'RED' }, sideT); ok(ad.go === 'NO' && /AVOID/.test(ad.title), 'RED -> AVOID');
 ok(html.includes('id="anaBtn"') && html.includes("$('anaBtn').onclick = runAnalysis"), 'ANALYSIS button -> jaanch (runAnalysis)');
 ok(/7000/.test(html) && /AN_STEPS = \[/.test(html), 'ANALYSIS ~7 sec ki jaanch, phir signal');
+// START ka hisaab (v1.4.0)
+const cS = 1800000000;
+let cv = L.cycView({ s: cS, px: 3597.73, bal: 12750.91, win: 30, tp: 1, d: cS + 150, e: cS + 552, epx: 3604.1, bal2: 12756.63, pl: 5.72, why: 'SAFE EXIT: 5 min me $6.1 move', cl: 'BUY x', lv: 5, dd: -29.26, early: true }, cS + 9999);
+ok(cv.kind === 'SAFE EXIT' && /Jaldi band \(3 min par, window 30 min\): khatra — 5 min me \$6.1 move/.test(cv.reason) && cv.mins === 9 && cv.pl === 5.72, 'SAFE EXIT: jaldi band + wajah (' + cv.reason + ')');
+cv = L.cycView({ s: cS, px: 1, bal: 1, win: 30, tp: 1, d: cS + 600, e: cS + 600, pl: 30, why: 'TP poore 1/1', early: true }, cS); ok(cv.kind === 'TP POORE' && /Jaldi poora \(10 min me\) — 1 TP mil gaya/.test(cv.reason), 'TP 10 min me = jaldi poora');
+cv = L.cycView({ s: cS, px: 1, bal: 1, win: 30, tp: 1, d: cS + 1800, e: cS + 2000, pl: 1.2, why: 'window khatam', early: false }, cS); ok(cv.kind === 'WINDOW KHATAM' && !cv.early, 'window poori');
+cv = L.cycView({ s: cS, px: 1, bal: 1, win: 30, tp: 1, d: 0, why: '' }, cS + 300); ok(cv.run && cv.mins === 5 && cv.pl === null, 'chalu START');
+const DS = JSON.parse(fs.readFileSync('data/demo-status.json', 'utf8')); ok(Array.isArray(DS.cyc) && DS.cyc.length === 3 && 'cycNow' in DS, 'demo me 3 START ka hisaab');
+ok(html.includes('id="cycs"') && html.includes('Pichhle 3 START ka hisaab'), 'TRADES tab me hisaab');
 // news lock (v1.3.1)
 ok(L.newsLock({ minsTo: 25, next: [0, 'USD CPI'] }).on && L.newsLock({ recent: [0, 'USD NFP'] }).on, 'news 25 min me / abhi aayi = START band');
 ok(!L.newsLock({ minsTo: 45, next: [0, 'USD CPI'] }).on && !L.newsLock({ minsTo: null }).on, 'news 45 min door = START chalu');
@@ -105,14 +114,14 @@ ok(enc.id === L.hex(L.sha256('SGKID:K7M3QX9PA'), 8) && enc.c.length === 2 * (tok
 ok(L.pairDecrypt('K7M3QX9PA', enc) === tok, 'sahi code se token khulta hai');
 ok(L.pairDecrypt('K7M3QX9PB', enc) === null, 'galat code se nahi khulta');
 // EA ke saath same niyam
-const eaSrc = fs.readFileSync('ea/SAMU GOLD KILLER v1.11.mq5', 'utf8');
+const eaSrc = fs.readFileSync('ea/SAMU GOLD KILLER v1.12.mq5', 'utf8');
 ok(/i < 5000; i\+\+/.test(eaSrc) && logic.includes('i < 5000; i++'), 'KDF 5000 dono me');
 ok(eaSrc.includes('"SGK1:"') && eaSrc.includes('"SGKID:"') && eaSrc.includes('code + ":" + nonce'), 'EA: SGK1 / SGKID / code:nonce');
 ok(eaSrc.includes('ABCDEFGHJKMNPQRSTUVWXYZ23456789') && logic.includes('ABCDEFGHJKMNPQRSTUVWXYZ23456789'), 'code ke akshar dono me same');
 
 // demo status = EA status keys
 const D = JSON.parse(fs.readFileSync('data/demo-status.json', 'utf8'));
-const ea = fs.readFileSync('ea/SAMU GOLD KILLER v1.11.mq5', 'utf8');
+const ea = fs.readFileSync('ea/SAMU GOLD KILLER v1.12.mq5', 'utf8');
 const miss = Object.keys(D).filter(k => !ea.includes('\\"' + k + '\\":'));
 ok(!miss.length, 'demo ke sab keys EA bhejta hai ' + miss.join(','));
 ok(D.bars.length === 120 && D.bars[0].length === 5, 'demo 120 bars');
