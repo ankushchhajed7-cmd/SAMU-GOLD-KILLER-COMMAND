@@ -260,7 +260,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
         <button class="btn" id="cSell">CLOSE SELL<i class="hold"></i></button>
         <button class="btn kill" id="cAll">CLOSE ALL — daba ke rakho<i class="hold"></i></button>
       </div>
-      <p class="hint">PROFIT ME BAND KARO = nayi basket band, BUY + SELL ka kul profit $1+ hote hi sab band (loss me nahi). Khatra (news / tez move / L6) aaye to EA ye khud karta hai (SAFE EXIT). CLOSE button 1.5 second daba ke rakhne par chalte hain.</p>
+      <p class="hint">PROFIT ME BAND KARO = nayi basket band, BUY + SELL ka kul profit $1+ hote hi sab band (loss me nahi). Khatra (news 30 min / tez move / L6) aaye to EA ye khud karta hai (SAFE EXIT). News ke 30 min pehle / baad START nahi hota. CLOSE button 1.5 second daba ke rakhne par chalte hain.</p>
     </div>
 
     <div class="sec">
@@ -403,7 +403,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
           <li>GitHub → Settings → Developer settings → Fine-grained token → sirf <code>SAMU-GOLD-KILLER-COMMAND</code> repo → Contents: Read and write.</li>
           <li>Wahi token yahan PIN ke saath save karo.</li>
           <li>VPS par MT5 → Tools → Options → Expert Advisors → "Allow WebRequest" me <code>https://api.github.com</code> jodo.</li>
-          <li>EA <code>SAMU GOLD KILLER v1.10</code> chart par lagao, <code>ControlMode</code> = APP, token khaali. Dashboard par JODO CODE aayega.</li>
+          <li>EA <code>SAMU GOLD KILLER v1.11</code> chart par lagao, <code>ControlMode</code> = APP, token khaali. Dashboard par JODO CODE aayega.</li>
           <li>Upar "EA jodo" me wo code likho → EA jodo.</li>
           <li>Status upar hara "EA LIVE" dikhe to sab theek.</li>
         </ol>
@@ -557,6 +557,13 @@ var SGK = (function () {
     if (safe) return { mode: 'safe', f: 1, col: 'RED', why: st.safe.why || '' };
     return { mode: 'idle', f: Math.max(0.04, 1 - v.score / 100), col: v.level };
   };
+  // v1.3.1: news ke 30 min pehle se 30 min baad tak START mana (EA v1.11 bhi mana karta hai)
+  L.newsLock = function (nw) {
+    nw = nw || {};
+    if (nw.recent) return { on: true, text: 'Abhi news aayi: ' + nw.recent[1] };
+    if (nw.minsTo !== null && nw.minsTo !== undefined && nw.minsTo <= 30) return { on: true, text: 'News ' + nw.minsTo + ' min me: ' + nw.next[1] };
+    return { on: false };
+  };
   // v1.2.0: ANALYSIS button ka faisla — trade lo / dhyan / mat lo + sujhaav window / TP
   // Simulator (3.5 din gold M1): 30m/1TP har halat me sabse kam drawdown; sideways me TP dheere aata hai -> 60m/1TP.
   L.advice = function (v, t) {
@@ -623,7 +630,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.3.0';
+var APP_VERSION = '1.3.1';
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -869,6 +876,8 @@ function send(kind, extra, label) {
 $('startBtn').onclick = function () {
   var st = S.status;
   if (st && st.armed) return send('STOP', {}, 'STOP');
+  var lk = L.newsLock(S.nn), eaNews = st && st.news && st.news.block;
+  if (lk.on || eaNews) return modal('NEWS TIME — trade nahi', '<p class="r"><b>' + esc(lk.on ? lk.text : (st.news.text || 'News')) + '</b></p><p>Badi news se 30 min pehle aur 30 min baad tak START nahi hota (EA bhi mana karega). News ke baad START karo.</p>', [{ t: 'Theek hai', c: 'gbtn' }]);
   var v = S.verdict || { level: 'RED', msg: 'Data nahi' };
   var go = function () { send('START', { win: cfg.win, maxTP: cfg.maxTP, verdict: v.level, score: v.score }, 'START ' + cfg.win + 'm · ' + cfg.maxTP + ' TP'); };
   var body = '<p>Window <b>' + cfg.win + ' min</b> · Max <b>' + cfg.maxTP + ' TP</b></p><p>Jaanch: <b class="' + (v.level === 'GREEN' ? 'g' : v.level === 'YELLOW' ? 'a' : 'r') + '">' + v.level + '</b> — ' + esc(v.msg) + '</p>';
@@ -927,7 +936,7 @@ function render() {
   if (!S.ok && S.err) { $('liveTxt').textContent = 'GitHub se nahi juda'; $('liveSub').textContent = S.err; }
   else if (on) { $('liveTxt').innerHTML = '<span class="g">EA LIVE</span> · ' + esc(st.sym || '') + ' · ' + esc(st.acc || ''); $('liveSub').textContent = 'v' + (st.ea || '?') + ' · ' + (now - st.t) + ' sec pehle · ' + (token ? 'buttons chalu' : 'sirf dekhna'); }
   else if (st) { $('liveTxt').innerHTML = '<span class="r blink">EA OFFLINE</span>'; $('liveSub').textContent = 'Aakhri khabar ' + Math.round((now - st.t) / 60) + ' min pehle — VPS / MT5 dekho'; }
-  else { $('liveTxt').textContent = 'EA ka status nahi mila'; $('liveSub').textContent = token ? 'EA v1.10 lagao → Settings → EA jodo' : 'Settings me token daalo'; }
+  else { $('liveTxt').textContent = 'EA ka status nahi mila'; $('liveSub').textContent = token ? 'EA v1.11 lagao → Settings → EA jodo' : 'Settings me token daalo'; }
   if (st && !on) alertOnce('off', 'EA OFFLINE', 'VPS / MT5 dekho', 330); else clearAlert('off');
 
   // analysis inputs
@@ -981,7 +990,7 @@ function render() {
     bt = st.banner && st.banner.t || 'STATUS'; bm = st.banner && st.banner.m || ''; var k = st.banner && st.banner.k || 'a';
     bc = k === 'g' ? 'bn-g' : k === 'r' ? 'bn-r' : 'bn-a'; blink = k === 'r';
     if (!on) { bt = 'OFFLINE'; bm = 'EA ka status ' + Math.round((now - st.t) / 60) + ' min se nahi aaya. VPS, MT5 aur WebRequest dekho.'; bc = 'bn-r'; blink = true; }
-  } else if (token || localStorage.getItem('sgkc_tok')) { bt = 'INTEZAAR'; bm = 'EA v1.10 chart par lagao, dashboard ka JODO CODE Settings → EA jodo me likho.'; }
+  } else if (token || localStorage.getItem('sgkc_tok')) { bt = 'INTEZAAR'; bm = 'EA v1.11 chart par lagao, dashboard ka JODO CODE Settings → EA jodo me likho.'; }
   var ban = $('banner'); ban.className = 'banner ' + bc + (blink ? ' glow' : '');
   $('banT').textContent = bt; $('banT').className = blink ? 'blink' : ''; $('banM').textContent = bm;
   if (st && st.banner && st.banner.k === 'r' && on) alertOnce('ban_' + st.banner.t, 'SAMU GOLD KILLER: ' + st.banner.t, st.banner.m, 440); else clearAlert('ban_' + (st && st.banner ? st.banner.t : ''));

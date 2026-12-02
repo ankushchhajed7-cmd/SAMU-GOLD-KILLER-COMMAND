@@ -76,6 +76,10 @@ ad = L.advice({ level: 'GREEN' }, upT); ok(ad.go === 'YES' && ad.win === 30 && a
 ad = L.advice({ level: 'RED' }, sideT); ok(ad.go === 'NO' && /AVOID/.test(ad.title), 'RED -> AVOID');
 ok(html.includes('id="anaBtn"') && html.includes("$('anaBtn').onclick = runAnalysis"), 'ANALYSIS button -> jaanch (runAnalysis)');
 ok(/7000/.test(html) && /AN_STEPS = \[/.test(html), 'ANALYSIS ~7 sec ki jaanch, phir signal');
+// news lock (v1.3.1)
+ok(L.newsLock({ minsTo: 25, next: [0, 'USD CPI'] }).on && L.newsLock({ recent: [0, 'USD NFP'] }).on, 'news 25 min me / abhi aayi = START band');
+ok(!L.newsLock({ minsTo: 45, next: [0, 'USD CPI'] }).on && !L.newsLock({ minsTo: null }).on, 'news 45 min door = START chalu');
+ok(/L\.newsLock\(S\.nn\)[\s\S]{0,200}return modal\('NEWS TIME/.test(html), 'START button news time me command nahi bhejta');
 // ring (v1.3.0)
 const vG = { level: 'GREEN', score: 10 }, vR = { level: 'RED', score: 70 }, nw = 1800000000;
 let rg = L.ring({ armed: false }, vG, true, nw); ok(rg.mode === 'idle' && rg.col === 'GREEN' && rg.f === 0.9, 'START nahi: ring = market mood GREEN');
@@ -101,14 +105,14 @@ ok(enc.id === L.hex(L.sha256('SGKID:K7M3QX9PA'), 8) && enc.c.length === 2 * (tok
 ok(L.pairDecrypt('K7M3QX9PA', enc) === tok, 'sahi code se token khulta hai');
 ok(L.pairDecrypt('K7M3QX9PB', enc) === null, 'galat code se nahi khulta');
 // EA ke saath same niyam
-const eaSrc = fs.readFileSync('ea/SAMU GOLD KILLER v1.10.mq5', 'utf8');
+const eaSrc = fs.readFileSync('ea/SAMU GOLD KILLER v1.11.mq5', 'utf8');
 ok(/i < 5000; i\+\+/.test(eaSrc) && logic.includes('i < 5000; i++'), 'KDF 5000 dono me');
 ok(eaSrc.includes('"SGK1:"') && eaSrc.includes('"SGKID:"') && eaSrc.includes('code + ":" + nonce'), 'EA: SGK1 / SGKID / code:nonce');
 ok(eaSrc.includes('ABCDEFGHJKMNPQRSTUVWXYZ23456789') && logic.includes('ABCDEFGHJKMNPQRSTUVWXYZ23456789'), 'code ke akshar dono me same');
 
 // demo status = EA status keys
 const D = JSON.parse(fs.readFileSync('data/demo-status.json', 'utf8'));
-const ea = fs.readFileSync('ea/SAMU GOLD KILLER v1.10.mq5', 'utf8');
+const ea = fs.readFileSync('ea/SAMU GOLD KILLER v1.11.mq5', 'utf8');
 const miss = Object.keys(D).filter(k => !ea.includes('\\"' + k + '\\":'));
 ok(!miss.length, 'demo ke sab keys EA bhejta hai ' + miss.join(','));
 ok(D.bars.length === 120 && D.bars[0].length === 5, 'demo 120 bars');

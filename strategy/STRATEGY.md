@@ -15,7 +15,7 @@ Original: "GOLD KILLER V10" (MT4, InstaForex). MT5 clone, rules 2267 trades + li
 - Window ke baad (ya STOP / TP poore ke baad) BUY+SELL ka kul profit $1+ (ya ek side $1+) → turant band. Loss me kabhi nahi.
 - SAFE EXIT (v1.10): START ke beech news 15 min me / 5 min $6 / 15 min $8 ek disha / L6 → START band, upar wala profit niyam.
 - Shaant check: pichhle 30 min ka gold range < $5 tabhi nayi basket.
-- News: high-impact USD news se 30 min pehle / baad nayi basket nahi.
+- News: high-impact USD news se 30 min pehle / baad nayi basket nahi — START dabane par bhi nahi (v1.11).
 - FIXED mode = v1.04 jaisa: 09:00–10:30 aur 22:30–00:30 IST, raat ki badi news par raat band.
 
 ## Deep bounce (basket L8 par)

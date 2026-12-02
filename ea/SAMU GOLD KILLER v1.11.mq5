@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//|                                   SAMU GOLD KILLER v1.10.mq5       |
+//|                                   SAMU GOLD KILLER v1.11.mq5       |
 //|                                   Ankush New Vision                |
 //|                                                                    |
 //|  "GOLD KILLER V10" (MT4, InstaForex 72929366, magic 666888) ka     |
@@ -35,6 +35,14 @@
 //|  XAUUSDm (3 digit) / XAUUSD (2 digit) dono par same chalega.       |
 //|                                                                    |
 //|  CHANGELOG                                                         |
+//|  v1.11 (02-Dec-2026) NEWS TIME = TRADE NAHI (START dabane par bhi):|
+//|   - v1.07 se START dabane par news filter hat jaata tha. Ab badi   |
+//|     USD news se NewsBeforeMin (30) min pehle se NewsAfterMin (30)  |
+//|     min baad tak: app / chart ka START mana (EA "NEWS TIME" jawab  |
+//|     deta hai), aur START chalu ho tab bhi naya pending nahi.       |
+//|   - SafeNewsMin default 30: START ke beech news 30 min door aate   |
+//|     hi SAFE EXIT (START band, kul $1+ profit par band).            |
+//|   - StartOverride ab sirf Shaant check ($5 / 30 min) hatata hai.   |
 //|  v1.10 (02-Dec-2026) SAFE EXIT - khatra aaya to profit lo, niklo:  |
 //|   - START ke baad EA har tick / har second dekhta hai. Inme se koi |
 //|     bhi -> SAFE EXIT: badi USD news SafeNewsMin (15) min me (ya    |
@@ -127,7 +135,7 @@
 //|  v1.00 (18-Nov-2026) Pehla build.                                  |
 //+------------------------------------------------------------------+
 #property copyright "Ankush New Vision"
-#property version   "1.10"
+#property version   "1.11"
 
 #include <Trade\Trade.mqh>
 
@@ -188,11 +196,11 @@ input int    DefaultWindowMin   = 60;            // Chart START button: window (
 input int    DefaultMaxTP       = 2;             // Chart START button: max TP
 input double EndCloseUSD        = 1.0;           // Window ke baad basket profit >= ye ($) -> band (-1 = off)
 input bool   UseSafeExit        = true;          // v1.10: START ke beech khatra -> START band, profit ($1+) par sab band
-input int    SafeNewsMin        = 15;            // v1.10: badi news itne min me (ya abhi aayi) -> SAFE EXIT (0 = off)
+input int    SafeNewsMin        = 30;            // v1.11: badi news itne min me (ya abhi aayi) -> SAFE EXIT (0 = off)
 input double SafeMove5          = 6.0;           // v1.10: 5 min ka range >= ye ($) -> SAFE EXIT (0 = off)
 input double SafeTrend15        = 8.0;           // v1.10: 15 min me ek disha >= ye ($) -> SAFE EXIT (0 = off)
 input int    SafeLevel          = 6;             // v1.10: kisi side ka level >= ye -> SAFE EXIT (0 = off)
-input bool   StartOverride      = true;          // v1.07: START = shaant check + news rok nahi (trade lagega). false = purana
+input bool   StartOverride      = true;          // v1.07/v1.11: START = shaant check rok nahi. News time me trade KABHI nahi (v1.11)
 
 input group "=== Shaant check (v1.05) ==="
 input double CalmRangeUSD       = 5.0;           // Pichhle CalmMinutes ka range isse kam -> tabhi nayi basket (0 = off)
@@ -716,7 +724,7 @@ void HandleSide(int side)
    // 2) naya pending band: side off / PAUSE / news / max levels / samay / shaant check
    bool force     = StartForce();                                                   // v1.07: START = tumhara faisla
    bool calmBlock = (!force && s.count == 0 && CalmRangeUSD > 0 && !calmOk);        // v1.05
-   bool newsStop  = (newsBlock && !force);                                          // v1.07
+   bool newsStop  = newsBlock;                                                      // v1.11: news time me START ho tab bhi naya pending nahi
    if(!enabled || paused || newsStop || (MaxLevels > 0 && s.count >= MaxLevels) || (s.count == 0 && !inTime) || calmBlock)
    {
       if(s.pendTicket != 0) DeletePending(side);
@@ -853,7 +861,9 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
    if(sparam == "SGK_BTN_PAUSE" && ControlMode == CTRL_APP)    // v1.05: chart se START / STOP
    {
       if(armed) { Disarm("chart STOP"); lastCmdName = "STOP (chart)"; lastCmdRes = "OK · nayi basket band"; }
-      else if(MessageBox(StringFormat("START karein?\nWindow %d min · Max %d TP\nShaant check: 30 min range $%.1f / $%.1f%s", DefaultWindowMin, DefaultMaxTP, calmRange, CalmRangeUSD, StartOverride ? "\n(START par rok nahi - basket turant lagegi)" : ""),
+      else if(NewsStartBlock())                              // v1.11
+      { MessageBox("NEWS TIME - " + newsText + "\nTrade nahi lagega. News ke baad START karo.", "SAMU GOLD KILLER", MB_OK | MB_ICONWARNING); lastCmdName = "START (chart)"; lastCmdRes = "Ignored: NEWS TIME"; }
+      else if(MessageBox(StringFormat("START karein?\nWindow %d min · Max %d TP\nShaant check: 30 min range $%.1f / $%.1f%s", DefaultWindowMin, DefaultMaxTP, calmRange, CalmRangeUSD, StartOverride ? "\n(Shaant check ki rok nahi - basket turant lagegi)" : ""),
                          "SAMU GOLD KILLER", MB_YESNO | MB_ICONQUESTION) == IDYES)
       { Arm(DefaultWindowMin, DefaultMaxTP); paused = false; GlobalVariableSet(gvPause, 0.0); lastCmdName = "START (chart)"; lastCmdRes = StringFormat("OK · %d min · %d TP", DefaultWindowMin, DefaultMaxTP); }
       lastCmdT = (long)TimeGMT(); pushNow = true;
@@ -1094,7 +1104,7 @@ void Panel()
    int rx = W - m;
    Lbl("clk", rx, y + PX(0.6), StringFormat("%02d:%02d", it.hour, it.min), F_SERIF, FS(4.4), C_CREAM, 1);
    Lbl("day", rx, y + PX(6.4), Spaced("IST · " + days[it.day_of_week] + " " + IntegerToString(it.day) + " " + mons[it.mon - 1]), F_B, FS(1.5), C_GOLD, 1);
-   Lbl("srv", rx, y + PX(8.6), "Server " + TimeToString(TimeTradeServer(), TIME_MINUTES) + "  ·  v1.10", F_B, FS(1.5), C_MUTED, 1);
+   Lbl("srv", rx, y + PX(8.6), "Server " + TimeToString(TimeTradeServer(), TIME_MINUTES) + "  ·  v1.11", F_B, FS(1.5), C_MUTED, 1);
    y += PX(11.6);
    Rect("hr1", m, y, CW, 1, C_LINE, C_LINE);
    y += PX(1.0);
@@ -1288,14 +1298,14 @@ void Banner(SideInfo &b, SideInfo &s, string &t, string &m, int &k)
                                    { t = "APP LINK"; m = linkText; k = 1; }
    else if(safeOn)                 { t = "SAFE EXIT"; m = StringFormat("%s  ·  nayi basket band  ·  kul $%.0f+ profit par sab band  ·  abhi %s", safeWhy, MathMax(0.0, EndCloseUSD), Money(b.profit + s.profit)); k = 2; }
    else if(paused)                 { t = "PAUSED"; m = "Naya pending band  ·  $" + DoubleToString(BasketTP_USD, 0) + " TP chalu  ·  RESUME dabao"; k = 1; }
-   else if(newsBlock && !StartForce()) { t = "NEWS"; m = newsText; k = 1; }
+   else if(newsBlock)              { t = "NEWS TIME"; m = newsText + "  ·  trade nahi lagega (START bhi nahi)"; k = 2; }
    else if(ControlMode == CTRL_APP)
    {
       if(armed)
       {
          if(armTP >= armMaxTP)                               { t = "TP POORE"; m = StringFormat("%d/%d TP  ·  nayi basket band  ·  window %s IST tak", armTP, armMaxTP, GmtHM(armEnd)); k = 0; }
-         else if(StartForce() && ((CalmRangeUSD > 0 && !calmOk) || newsBlock))   // v1.07
-            { t = "START ON"; m = StringFormat("TUMHARA FAISLA  ·  %s  ·  basket chalu  ·  window %s IST tak  ·  TP %d/%d", newsBlock ? "news chal rahi" : StringFormat("market tez $%.1f", calmRange), GmtHM(armEnd), armTP, armMaxTP); k = 1; }
+         else if(StartForce() && CalmRangeUSD > 0 && !calmOk)   // v1.07
+            { t = "START ON"; m = StringFormat("TUMHARA FAISLA  ·  market tez $%.1f  ·  basket chalu  ·  window %s IST tak  ·  TP %d/%d", calmRange, GmtHM(armEnd), armTP, armMaxTP); k = 1; }
          else if(CalmRangeUSD > 0 && !calmOk && open == 0)   { t = "RUKA"; m = StringFormat("START chalu, market tez: %d min range $%.1f > $%.1f", CalmMinutes, calmRange, CalmRangeUSD); k = 1; }
          else                                                { t = "START ON"; m = StringFormat("Window %s IST tak  ·  TP %d/%d  ·  basket TP $%.0f", GmtHM(armEnd), armTP, armMaxTP, BasketTP_USD); k = 0; }
       }
@@ -1319,6 +1329,12 @@ bool WindowOpen()
 {
    if(ControlMode != CTRL_APP) return inTime;
    return armed && (long)TimeGMT() < armEnd;
+}
+
+// v1.11: news ke 30 min pehle / baad START nahi (tester me calendar nahi)
+bool NewsStartBlock()
+{
+   return UseNewsFilter && newsBlock && !MQLInfoInteger(MQL_TESTER);
 }
 
 bool StartForce()                                         // v1.07
@@ -1603,6 +1619,7 @@ void HandleCmd(string js)
    else if(cmd == "START")
    {
       if(ControlMode != CTRL_APP) res = "Ignored: EA FIXED mode me hai";
+      else if(NewsStartBlock()) res = "Ignored: NEWS TIME - " + newsText + " - trade nahi lagega, news ke baad START karo";   // v1.11
       else
       {
          int win = (int)StringToInteger(JStr(js, "win"));  if(win <= 0) win = DefaultWindowMin;
@@ -1613,7 +1630,6 @@ void HandleCmd(string js)
          if(StartOverride)                                                       // v1.07
          {
             if(CalmRangeUSD > 0 && !calmOk) res += StringFormat(" · market tez ($%.1f) - phir bhi basket abhi", calmRange);
-            if(newsBlock) res += " · news chal rahi - phir bhi basket abhi";
          }
          else
          {
@@ -1675,7 +1691,7 @@ string BuildStatus()
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double flt = b.profit + s.profit;
 
-   string j = "{\"v\":1,\"ea\":\"1.10\",\"t\":" + IntegerToString(now);
+   string j = "{\"v\":1,\"ea\":\"1.11\",\"t\":" + IntegerToString(now);
    j += ",\"acc\":\"" + acc + "\",\"srv\":\"" + JEsc(AccountInfoString(ACCOUNT_SERVER)) + "\",\"sym\":\"" + _Symbol + "\"";
    j += ",\"bid\":" + JD(bid, _Digits) + ",\"ask\":" + JD(ask, _Digits) + ",\"sp\":" + JD(ask - bid);
    j += ",\"bal\":" + JD(AccountInfoDouble(ACCOUNT_BALANCE)) + ",\"eq\":" + JD(AccountInfoDouble(ACCOUNT_EQUITY)) + ",\"fl\":" + JD(flt) + ",\"tp\":" + JD(BasketTP_USD);
