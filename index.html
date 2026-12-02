@@ -442,6 +442,8 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
 var SGK = (function () {
   var L = {};
   L.istMin = function (sec) { return Math.floor(((sec + 19800) % 86400 + 86400) % 86400 / 60); };
+  // v1.4.4: IST samay AM / PM me (6:00 AM, 5:03 PM)
+  L.hm12 = function (m) { m = ((Math.round(m) % 1440) + 1440) % 1440; var h = Math.floor(m / 60), mm = m % 60; return (h % 12 || 12) + ':' + String(mm).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
   L.hm = function (m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   L.money = function (v, sign) {
     if (v === null || v === undefined || isNaN(v)) return '—';
@@ -578,14 +580,14 @@ var SGK = (function () {
       var m = Math.round((n[0] - now) / 60);
       if (m < -30 || m > 1440) return;
       var left = m < 0 ? 'abhi aayi (' + (-m) + ' min pehle)' : m < 60 ? m + ' min me' : Math.floor(m / 60) + ' ghante ' + (m % 60) + ' min me';
-      out.push({ t: n[0], name: String(n[1] || '').replace(/^USD\s+/, ''), at: L.hm(L.istMin(n[0])), left: left, hot: m <= 30, warn: m <= 60, soon: m > 60 && m <= 120 });
+      out.push({ t: n[0], name: String(n[1] || '').replace(/^USD\s+/, ''), at: L.hm12(L.istMin(n[0])), left: left, hot: m <= 30, warn: m <= 60, soon: m > 60 && m <= 120 });
     });
     out.sort(function (a, b) { return a.t - b.t; });
     return out;
   };
   // v1.4.0: ek START (cycle) ka hisaab -> dikhane layak lines. c: EA ka cyc record (ya cycNow + live)
   L.cycView = function (c, now) {
-    var ist = function (g) { return g ? L.hm(L.istMin(g)) : '—'; };
+    var ist = function (g) { return g ? L.hm12(L.istMin(g)) : '—'; };
     var end = c.e || 0, run = !end;
     var mins = Math.max(0, Math.round(((end || now) - c.s) / 60));
     var dMin = c.d ? Math.max(0, Math.round((c.d - c.s) / 60)) : null;
@@ -675,7 +677,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.4.3';
+var APP_VERSION = '1.4.4';
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -858,7 +860,7 @@ function showAnalysis() {
   h += '<p class="muted" style="font-size:12px">Trend me TP jaldi aata hai par basket gehri ho sakti hai. Sideways me TP dheere aata hai, drawdown kam. Ye bhavishyavaani nahi hai.</p>';
   var btns = [{ t: 'Band karo' }];
   if (a.go !== 'NO') btns.push({ t: a.win + 'm / ' + a.maxTP + ' TP lagao', c: 'gbtn', f: function () { cfg.win = a.win; cfg.maxTP = a.maxTP; saveCfg(); chips('winSet', 'win'); chips('tpSet', 'maxTP'); render(); toast('Setting lag gayi: ' + a.win + 'm / ' + a.maxTP + ' TP'); } });
-  modal('ANALYSIS · ' + L.hm(L.istMin(nowSec())) + ' IST', h, btns);
+  modal('ANALYSIS · ' + L.hm12(L.istMin(nowSec())) + ' IST', h, btns);
 }
 function chips(id, key) {
   var set = $(id);
@@ -973,8 +975,9 @@ function render() {
   var st = S.status, on = online(), now = nowSec();
   // clock
   var ist = L.istMin(now), d = new Date((now + 19800) * 1000);
-  $('clk').textContent = L.hm(ist);
-  $('clkd').textContent = 'IST · ' + ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getUTCDay()] + ' ' + d.getUTCDate();
+  var c12 = L.hm12(ist).split(' ');
+  $('clk').textContent = c12[0];
+  $('clkd').textContent = c12[1] + ' IST · ' + ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getUTCDay()] + ' ' + d.getUTCDate();
   // live
   var dot = $('liveDot');
   dot.className = 'dot ' + (on ? 'on' : (st ? 'off blink' : ''));
@@ -1082,7 +1085,7 @@ function renderAnalysis(st, bars, r30, r60, slot, reg, nn, v, now) {
   // forecast
   var regName = { calm: 'shaant (< $5)', normal: 'normal ($5–10)', fast: 'tez (> $10)', all: 'sab tarah' };
   if (slot) {
-    $('fcTitle').textContent = 'IST ' + L.hm(Math.floor(L.istMin(now) / 30) * 30) + ' wale slot me, ' + regName[slot.used] + ' market me START (' + (S.hist && S.hist.source ? S.hist.source : '') + ')';
+    $('fcTitle').textContent = L.hm12(Math.floor(L.istMin(now) / 30) * 30) + ' IST wale slot me, ' + regName[slot.used] + ' market me START (' + (S.hist && S.hist.source ? S.hist.source : '') + ')';
     $('fcMv').textContent = '$' + slot.mv50 + '–' + slot.mv90;
     $('fcBig').textContent = slot.big15 + '%'; $('fcBig').className = 'num ' + (slot.big15 >= 40 ? 'r' : slot.big15 >= 25 ? 'a' : 'g');
     $('fcWin').textContent = slot.win + '%'; $('fcWin').className = 'num ' + (slot.win >= 95 ? 'g' : 'a');
@@ -1097,7 +1100,7 @@ function renderAnalysis(st, bars, r30, r60, slot, reg, nn, v, now) {
   else nl.innerHTML = list.slice(0, 12).map(function (n) {
     var m = Math.round((n[0] - now) / 60), soon = m >= -30 && m <= 60;
     var when = m < 0 ? (-m + ' min pehle') : m < 60 ? (m + ' min me') : (Math.floor(m / 60) + 'h ' + (m % 60) + 'm me');
-    return '<div class="kv"><span' + (soon ? ' class="r blink"' : '') + '><b>' + L.hm(L.istMin(n[0])) + '</b> · ' + esc(n[1]) + '</span><b class="' + (soon ? 'r' : 'muted') + '">' + when + '</b></div>';
+    return '<div class="kv"><span' + (soon ? ' class="r blink"' : '') + '><b>' + L.hm12(L.istMin(n[0])) + '</b> · ' + esc(n[1]) + '</span><b class="' + (soon ? 'r' : 'muted') + '">' + when + '</b></div>';
   }).join('');
   if (nn.minsTo !== null && nn.minsTo <= 15) alertOnce('news' + nn.next[0], 'News ' + nn.minsTo + ' min me', nn.next[1], 600);
   $('lastPx').textContent = st && st.bid ? ('Bid ' + (+st.bid).toFixed(2) + ' · spread $' + (+st.sp).toFixed(2)) : '';
@@ -1150,7 +1153,7 @@ function renderTrades(st) {
   if (!st) { kv.innerHTML = '<div class="empty">EA offline</div>'; return; }
   var rows = [
     ['Mode', st.mode === 'APP' ? 'App se START' : 'Fixed time (v1.04 jaisa)'],
-    ['START', st.armed ? '<span class="g">Chalu</span> · ' + L.hm(L.istMin(st.armEnd || 0)) + ' IST tak' : 'Band'],
+    ['START', st.armed ? '<span class="g">Chalu</span> · ' + L.hm12(L.istMin(st.armEnd || 0)) + ' IST tak' : 'Band'],
     ['TP is START me', (st.tpDone || 0) + ' / ' + (st.maxTP || 0)],
     ['Window ke baad band', st.endClose !== undefined ? 'Profit ≥ ' + L.money(st.endClose) : '—'],
     ['Shaant check', st.calm ? ('30 min range $' + (+st.calm.r30).toFixed(1) + ' / seema $' + st.calm.lim + ' · ' + (st.calm.ok ? '<span class="g">theek</span>' : '<span class="a">ruka</span>')) : '—'],
@@ -1208,7 +1211,7 @@ function buildHeat() {
     b.onclick = function () {
       var m = +b.dataset.m, x = S.hist.slots[String(m)].all;
       if (!x) return;
-      $('heatInfo').innerHTML = '<b>' + L.hm(m) + '–' + L.hm(m + 30) + ' IST</b> · aam move $' + x.mv50 + '–' + x.mv90 + ' · $15+ move ' + x.big15 + '% din · START plus ' + x.win + '% · sabse bura <span class="' + (x.plWorst <= -1000 ? 'r' : '') + '">' + L.kmoney(x.plWorst) + '</span> · risk ' + L.slotRisk(x) + '/100';
+      $('heatInfo').innerHTML = '<b>' + L.hm12(m) + '–' + L.hm12(m + 30) + ' IST</b> · aam move $' + x.mv50 + '–' + x.mv90 + ' · $15+ move ' + x.big15 + '% din · START plus ' + x.win + '% · sabse bura <span class="' + (x.plWorst <= -1000 ? 'r' : '') + '">' + L.kmoney(x.plWorst) + '</span> · risk ' + L.slotRisk(x) + '/100';
     };
   });
 }

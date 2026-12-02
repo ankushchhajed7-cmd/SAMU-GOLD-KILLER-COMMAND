@@ -20,6 +20,8 @@ const missing = used.filter(x => !ids.has(x)); ok(!missing.length, 'sab $(id) el
 // time
 ok(L.istMin(0) === 330, 'GMT 00:00 = IST 05:30');
 ok(L.hm(545) === '09:05' && L.hm(-5) === '23:55', 'hm format');
+ok(L.hm12(360) === '6:00 AM' && L.hm12(1080) === '6:00 PM' && L.hm12(0) === '12:00 AM' && L.hm12(720) === '12:00 PM' && L.hm12(1023) === '5:03 PM', 'AM / PM format (6 AM, 6 PM)');
+ok(/at: L\.hm12\(L\.istMin\(n\[0\]\)\)/.test(html) && /c12 = L\.hm12\(ist\)/.test(html), 'news patti + ghadi AM / PM me');
 ok(L.money(-1234.5) === '−$1,234.50' && L.money(12, true) === '+$12.00', 'money format');
 
 // range

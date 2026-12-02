@@ -1,11 +1,12 @@
 # STATE — SAMU GOLD KILLER COMMAND
 
 ## Abhi
-**v1.4.3**, 2 Dec 2026 — news se 1 ghanta pehle NEWS patti gehri laal chetavni.
+**v1.4.4**, 2 Dec 2026 — app me IST samay AM / PM me (6:00 AM, 6:35 PM).
 
 ## Version history
 | Version | Date | Kya |
 |---|---|---|
+| v1.4.4 | 2 Dec 2026 | Owner: "time Indian time ke hisaab se 6 AM / 6 PM jaisa". `L.hm12`: NEWS patti, ghadi (5:50 + "PM IST · WED 2"), START ka hisaab, ANALYSIS title, news list, TRADES "IST tak", itihaas slot / heat info. EA dashboard / banner ka samay EA se aata hai (24 ghante) — badla nahi. |
 | v1.4.3 | 2 Dec 2026 | Owner: "news ke 1 ghante pehle patti dark red me warning de". News 60 min ke andar (ya abhi aayi) → poori patti gehri laal (#3a0707, laal border + glow), "⚠ NEWS" label blink, item "⚠️ … · DHYAN"; 30 min ke andar chamkila laal "START band"; 1–2 ghante peela. `L.newsTicker` me `warn`. |
 | v1.4.2 | 2 Dec 2026 | Owner: "seema $8 / $12; exit kul profit par, $1 bahut kam, $5 tak theek". **EA v1.13**: SafeMove5 6→8, SafeTrend15 8→12 (3.5 din: $6/$8 par ~49% START jaldi katte, $8/$12 ~34%). EndCloseUSD 1→5. Ek side akele band hona hata; `NetClose` BUY+SELL kul profit ≥ $5 → sab band (ek hi side khuli ho to wahi), loss me nahi. App texts $1 → $5 (SAFE EXIT msg `st.endClose` se). |
 | v1.4.1 | 2 Dec 2026 | Owner: "START ON ke neeche chhoti ghoomne wali patti jisme news ka samay dikhe; ring aur START ON thoda chhota". **NEWS patti** (`L.newsTicker`, `renderTicker`): agle 24 ghante ki badi USD news + 30 min pehle aayi, "15:50 IST · ADP · 20 min me"; 30 min ke andar laal "START band", 2 ghante ke andar peela; koi nahi to "✓ Agle 24 ghante koi badi USD news nahi". Text badle tabhi dobara banti (animation nahi tootta). Ring 320 → 270px, banner padding / font chhote. Demo me armT0 bhi shift. |
