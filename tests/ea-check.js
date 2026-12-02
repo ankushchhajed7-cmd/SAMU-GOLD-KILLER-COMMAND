@@ -1,6 +1,6 @@
 // EA file ki saadhi jaanch (MetaEditor yahan nahi): brackets, zaroori functions/inputs, version
 const fs = require('fs');
-const f = 'ea/SAMU GOLD KILLER v1.09.mq5';
+const f = 'ea/SAMU GOLD KILLER v1.10.mq5';
 const src = fs.readFileSync(f, 'utf8');
 let code = '', i = 0, n = src.length;
 while (i < n) {                                  // strings, chars, comments hatao
@@ -15,13 +15,13 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
 const st = []; const pairs = { ')': '(', ']': '[', '}': '{' }; let bad = null, line = 1;
 for (const ch of code) { if (ch === '\n') line++; if ('([{'.includes(ch)) st.push([ch, line]); else if (pairs[ch]) { const t = st.pop(); if (!t || t[0] !== pairs[ch]) { bad = line; break; } } }
 ok(!bad && st.length === 0, 'brackets barabar' + (bad ? ' (line ' + bad + ')' : st.length ? ' (khula: line ' + st[st.length - 1][1] + ')' : ''));
-ok(/#property version\s+"1\.09"/.test(src), 'property version 1.09');
-ok(src.includes('·  v1.09') && src.includes('\\"ea\\":\\"1.09\\"'), 'dashboard + status par v1.09');
-for (const fn of ['Banner', 'CountTP', 'RemoteOn', 'WindowOpen', 'Arm', 'Disarm', 'SaveArm', 'LoadArm', 'UpdateCalm', 'GhReq', 'PollControl', 'HandleCmd', 'PushStatus', 'BuildStatus', 'DeepCount', 'Base64', 'JStr', 'JEsc', 'InitToken', 'MakePairCode', 'ResetToken', 'PairDecrypt', 'PollPair', 'Sha', 'Unhex', 'HexOf'])
+ok(/#property version\s+"1\.10"/.test(src), 'property version 1.10');
+ok(src.includes('·  v1.10') && src.includes('\\"ea\\":\\"1.10\\"'), 'dashboard + status par v1.10');
+for (const fn of ['Banner', 'CountTP', 'SafeCheck', 'NetClose', 'RemoteOn', 'WindowOpen', 'Arm', 'Disarm', 'SaveArm', 'LoadArm', 'UpdateCalm', 'GhReq', 'PollControl', 'HandleCmd', 'PushStatus', 'BuildStatus', 'DeepCount', 'Base64', 'JStr', 'JEsc', 'InitToken', 'MakePairCode', 'ResetToken', 'PairDecrypt', 'PollPair', 'Sha', 'Unhex', 'HexOf'])
   ok(new RegExp('\\b(void|bool|int|string|double)\\s+' + fn + '\\s*\\(').test(code), 'function ' + fn);
 const defs = {}; for (const m of code.matchAll(/\b(?:void|bool|int|string|double|long)\s+([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{/g)) defs[m[1]] = (defs[m[1]] || 0) + 1;
 ok(Object.values(defs).every(v => v === 1), 'koi function do baar nahi' + JSON.stringify(Object.entries(defs).filter(([, v]) => v > 1)));
-for (const inp of ['ControlMode', 'GitHubToken', 'GitHubRepo', 'GitHubBranch', 'PollSec', 'StatusSec', 'CmdExpiryMin', 'DefaultWindowMin', 'DefaultMaxTP', 'EndCloseUSD', 'CalmRangeUSD', 'CalmMinutes', 'UseDeepBounce', 'DeepFromLevel', 'DeepLot', 'DeepDistance', 'DeepGap', 'DeepMaxTrades', 'DeepTP_USD', 'DeepHardLossUSD'])
+for (const inp of ['ControlMode', 'GitHubToken', 'GitHubRepo', 'GitHubBranch', 'PollSec', 'StatusSec', 'CmdExpiryMin', 'DefaultWindowMin', 'DefaultMaxTP', 'EndCloseUSD', 'CalmRangeUSD', 'CalmMinutes', 'UseDeepBounce', 'DeepFromLevel', 'DeepLot', 'DeepDistance', 'DeepGap', 'DeepMaxTrades', 'DeepTP_USD', 'DeepHardLossUSD', 'UseSafeExit', 'SafeNewsMin', 'SafeMove5', 'SafeTrend15', 'SafeLevel'])
   ok(new RegExp('input\\s+\\w+\\s+' + inp + '\\s*=').test(src), 'input ' + inp);
 // defaults = Lab ka sabse safe set
 const val = k => (src.match(new RegExp('input\\s+\\w+\\s+' + k + '\\s*=\\s*([^;]+);')) || [])[1];
@@ -29,7 +29,7 @@ ok(val('CalmRangeUSD') === '5.0' && val('CalmMinutes') === '30', 'shaant check $
 ok(val('DefaultMaxTP') === '2' && val('EndCloseUSD') === '1.0', 'max 2 TP, window ke baad $1');
 ok(val('DeepFromLevel') === '8' && val('DeepLot') === '0.20' && val('DeepTP_USD') === '15.0' && val('DeepHardLossUSD') === '4000.0', 'deep bounce L8 / 0.20 / $15 / $4000');
 // status.json me app ke zaroori keys
-for (const k of ['ea', 't', 'acc', 'bid', 'sp', 'bal', 'eq', 'fl', 'tp', 'mode', 'armed', 'armEnd', 'tpDone', 'maxTP', 'endClose', 'calm', 'news', 'buy', 'sell', 'deep', 'today', 'lastCmd', 'banner', 'trades', 'bars'])
+for (const k of ['ea', 't', 'acc', 'bid', 'sp', 'bal', 'eq', 'fl', 'tp', 'mode', 'armed', 'armEnd', 'tpDone', 'maxTP', 'endClose', 'calm', 'news', 'buy', 'sell', 'deep', 'safe', 'today', 'lastCmd', 'banner', 'trades', 'bars'])
   ok(src.includes('\\"' + k + '\\":'), 'status key ' + k);
 for (const c of ['START', 'STOP', 'CLOSE_BUY', 'CLOSE_SELL', 'CLOSE_ALL']) ok(src.includes('cmd == "' + c + '"'), 'command ' + c);
 ok(!/k8l", "k8v"/.test(src), 'naya 9va DETAILS row delete nahi hota');
@@ -42,4 +42,13 @@ ok(src.includes('calmBlock'), 'nayi basket par shaant check');
 ok(/Authorization: Bearer " \+ ghTok/.test(src) && !/Bearer " \+ GitHubToken/.test(src), 'requests ghTok se (file / input)');
 ok(src.includes('GhUrl("pair.json", true)') && src.includes('"DELETE"'), 'pair.json padh ke mitata hai');
 ok(src.includes('c == 401 && tokFromFile'), '401 par naya code');
+// v1.10 SAFE EXIT
+ok(val('SafeNewsMin') === '15' && val('SafeMove5') === '6.0' && val('SafeTrend15') === '8.0' && val('SafeLevel') === '6', 'SAFE EXIT default 15 min / $6 / $8 / L6');
+const sc = src.slice(src.indexOf('void SafeCheck'), src.indexOf('void NetClose'));
+ok(/Disarm\("SAFE EXIT/.test(sc) && !/CloseSide\(/.test(sc), 'SAFE EXIT = START band, loss me khud band nahi karta');
+const nc = src.slice(src.indexOf('void NetClose'), src.indexOf('// v1.09: is START'));
+ok(nc.includes('WindowOpen()') && nc.includes('b.profit + s.profit >= EndCloseUSD'), 'kul profit $1+ par sab band (window ke baad)');
+const ot = src.slice(src.indexOf('void OnTick'), src.indexOf('void OnTick') + 300);
+ok(ot.indexOf('SafeCheck()') < ot.indexOf('HandleSide(0)') && ot.includes('NetClose()'), 'OnTick me SafeCheck + NetClose');
+ok(/armed = true;[^\n]*\n\s*safeOn = false/.test(src), 'naya START = SAFE EXIT saaf');
 console.log(fail ? fail + ' FAIL' : 'ALL PASS'); process.exit(fail ? 1 : 0);

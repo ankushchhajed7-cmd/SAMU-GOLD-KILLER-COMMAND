@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//|                                   SAMU GOLD KILLER v1.09.mq5       |
+//|                                   SAMU GOLD KILLER v1.10.mq5       |
 //|                                   Ankush New Vision                |
 //|                                                                    |
 //|  "GOLD KILLER V10" (MT4, InstaForex 72929366, magic 666888) ka     |
@@ -35,6 +35,18 @@
 //|  XAUUSDm (3 digit) / XAUUSD (2 digit) dono par same chalega.       |
 //|                                                                    |
 //|  CHANGELOG                                                         |
+//|  v1.10 (02-Dec-2026) SAFE EXIT - khatra aaya to profit lo, niklo:  |
+//|   - START ke baad EA har tick / har second dekhta hai. Inme se koi |
+//|     bhi -> SAFE EXIT: badi USD news SafeNewsMin (15) min me (ya    |
+//|     abhi aayi), 5 min me SafeMove5 ($6) ka range, 15 min me        |
+//|     SafeTrend15 ($8) ek disha (START se pehle ka move nahi gina),  |
+//|     kisi side ka level SafeLevel (L6).                             |
+//|   - SAFE EXIT = START band, nayi basket nahi, khali side ka        |
+//|     pending hata. Khuli basket LOSS me band NAHI hoti - BUY+SELL   |
+//|     ka kul profit EndCloseUSD ($1)+ ho to sab band, ya koi side    |
+//|     akeli $1+ ho to wo side band.                                  |
+//|   - Window khatam / TP poore / STOP par bhi kul profit wala niyam. |
+//|   - Banner "SAFE EXIT" (laal), status.json me "safe".              |
 //|  v1.09 (02-Dec-2026) TP POORE = CYCLE KHATAM:                      |
 //|   - 30 min / 1 TP: TP 10 min me aa gaya to bhi START turant band   |
 //|     (pehle window ke aakhir tak "armed" rehta tha). Doosri side ki |
@@ -115,7 +127,7 @@
 //|  v1.00 (18-Nov-2026) Pehla build.                                  |
 //+------------------------------------------------------------------+
 #property copyright "Ankush New Vision"
-#property version   "1.09"
+#property version   "1.10"
 
 #include <Trade\Trade.mqh>
 
@@ -175,6 +187,11 @@ input int    CmdExpiryMin       = 10;            // Isse purana command ignore (
 input int    DefaultWindowMin   = 60;            // Chart START button: window (min)
 input int    DefaultMaxTP       = 2;             // Chart START button: max TP
 input double EndCloseUSD        = 1.0;           // Window ke baad basket profit >= ye ($) -> band (-1 = off)
+input bool   UseSafeExit        = true;          // v1.10: START ke beech khatra -> START band, profit ($1+) par sab band
+input int    SafeNewsMin        = 15;            // v1.10: badi news itne min me (ya abhi aayi) -> SAFE EXIT (0 = off)
+input double SafeMove5          = 6.0;           // v1.10: 5 min ka range >= ye ($) -> SAFE EXIT (0 = off)
+input double SafeTrend15        = 8.0;           // v1.10: 15 min me ek disha >= ye ($) -> SAFE EXIT (0 = off)
+input int    SafeLevel          = 6;             // v1.10: kisi side ka level >= ye -> SAFE EXIT (0 = off)
 input bool   StartOverride      = true;          // v1.07: START = shaant check + news rok nahi (trade lagega). false = purana
 
 input group "=== Shaant check (v1.05) ==="
@@ -231,6 +248,10 @@ int      armTP       = 0, armMaxTP = 0;
 double   lastCmdId   = 0;
 string   lastCmdName = "", lastCmdRes = "";
 long     lastCmdT    = 0;
+bool     safeOn      = false;                        // v1.10 SAFE EXIT chalu (khuli basket profit ka intezaar)
+string   safeWhy     = "";
+long     safeT       = 0;
+double   armPx       = 0;                            // v1.10: START ke waqt price
 long     initT       = 0;                            // v1.08: EA kab laga (GMT) - isse pehle ka command nahi
 long     lastPoll    = 0, lastPush = 0, lastAutoArm = 0;
 bool     pushNow     = true;
@@ -300,6 +321,7 @@ void OnTimer()
    UpdateNews();
    UpdateTime();                                          // v1.04
    UpdateCalm();                                          // v1.05
+   SafeCheck();                                           // v1.10
    Remote();                                              // v1.05
    if(ShowPanel) Panel();
 }
@@ -813,6 +835,8 @@ void H1Trail()
 void OnTick()
 {
    UpdateCalm();                                          // v1.05
+   SafeCheck();                                           // v1.10
+   NetClose();                                            // v1.10
    HandleSide(0);
    HandleSide(1);
    if(UseH1TrailSL) H1Trail();
@@ -1070,7 +1094,7 @@ void Panel()
    int rx = W - m;
    Lbl("clk", rx, y + PX(0.6), StringFormat("%02d:%02d", it.hour, it.min), F_SERIF, FS(4.4), C_CREAM, 1);
    Lbl("day", rx, y + PX(6.4), Spaced("IST · " + days[it.day_of_week] + " " + IntegerToString(it.day) + " " + mons[it.mon - 1]), F_B, FS(1.5), C_GOLD, 1);
-   Lbl("srv", rx, y + PX(8.6), "Server " + TimeToString(TimeTradeServer(), TIME_MINUTES) + "  ·  v1.09", F_B, FS(1.5), C_MUTED, 1);
+   Lbl("srv", rx, y + PX(8.6), "Server " + TimeToString(TimeTradeServer(), TIME_MINUTES) + "  ·  v1.10", F_B, FS(1.5), C_MUTED, 1);
    y += PX(11.6);
    Rect("hr1", m, y, CW, 1, C_LINE, C_LINE);
    y += PX(1.0);
@@ -1262,6 +1286,7 @@ void Banner(SideInfo &b, SideInfo &s, string &t, string &m, int &k)
                                    { t = "JODO CODE"; m = pairShow + "   ·   App > Settings > EA jodo me ye code likho"; k = 1; }
    else if(RemoteOn() && !linkOk && lastPoll > 0)
                                    { t = "APP LINK"; m = linkText; k = 1; }
+   else if(safeOn)                 { t = "SAFE EXIT"; m = StringFormat("%s  ·  nayi basket band  ·  kul $%.0f+ profit par sab band  ·  abhi %s", safeWhy, MathMax(0.0, EndCloseUSD), Money(b.profit + s.profit)); k = 2; }
    else if(paused)                 { t = "PAUSED"; m = "Naya pending band  ·  $" + DoubleToString(BasketTP_USD, 0) + " TP chalu  ·  RESUME dabao"; k = 1; }
    else if(newsBlock && !StartForce()) { t = "NEWS"; m = newsText; k = 1; }
    else if(ControlMode == CTRL_APP)
@@ -1332,8 +1357,79 @@ void Arm(int winMin, int maxTP)
    winMin = MathMax(5, MathMin(480, winMin));
    maxTP  = MathMax(1, MathMin(20, maxTP));
    armed = true; armT0 = (long)TimeGMT(); armEnd = armT0 + winMin * 60; armTP = 0; armMaxTP = maxTP;
+   safeOn = false; safeWhy = ""; safeT = 0; armPx = SymbolInfoDouble(_Symbol, SYMBOL_BID);   // v1.10
    SaveArm(); pushNow = true;
    Print("SAMU GOLD KILLER: START - window ", winMin, " min (", GmtHM(armEnd), " IST tak), max ", maxTP, " TP");
+}
+
+// v1.10 SAFE EXIT: START ke beech khatra -> START band; khuli basket sirf profit me band (NetClose / HandleSide)
+void SafeCheck()
+{
+   if(safeOn && !armed)                                   // basket band ho gayi -> SAFE EXIT poora
+   {
+      SideInfo b, s; Collect(0, b); Collect(1, s);
+      if(b.count + s.count == 0) { safeOn = false; pushNow = true; Print("SAMU GOLD KILLER: SAFE EXIT poora - sab band"); }
+   }
+   if(!UseSafeExit || ControlMode != CTRL_APP || !armed) return;
+   string why = "";
+   long nowG = (long)TimeGMT();
+   long off  = (long)TimeTradeServer() - nowG;
+   if(SafeNewsMin > 0 && UseNewsFilter && !MQLInfoInteger(MQL_TESTER))
+   {
+      datetime now = TimeTradeServer();
+      for(int i = 0; i < ArraySize(newsTime) && why == ""; i++)
+      {
+         datetime t = newsTime[i];
+         if(t >= now - NewsAfterMin * 60 && t <= now + SafeNewsMin * 60)
+            why = "News " + newsName[i] + " " + IstHM(t) + " IST";
+      }
+   }
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   if(why == "" && SafeMove5 > 0)                          // pichhle 5 min (START ke baad wale bar) ka range
+   {
+      long armSrv = armT0 + off;
+      double hi = bid, lo = bid;
+      for(int i = 0; i < 5; i++)
+      {
+         datetime bt = iTime(_Symbol, PERIOD_M1, i);
+         if(bt <= 0 || (long)bt + 60 <= armSrv) break;     // START se pehle khatam hua bar nahi
+         double h = iHigh(_Symbol, PERIOD_M1, i), l = iLow(_Symbol, PERIOD_M1, i);
+         if(h > 0) hi = MathMax(hi, h); if(l > 0) lo = MathMin(lo, l);
+      }
+      if(hi - lo >= SafeMove5) why = StringFormat("5 min me $%.1f move", hi - lo);
+   }
+   if(why == "" && SafeTrend15 > 0)                        // 15 min me ek disha (START se pehle ka nahi)
+   {
+      double ref = (nowG - armT0 < 900) ? armPx : iOpen(_Symbol, PERIOD_M1, 15);
+      if(ref > 0 && MathAbs(bid - ref) >= SafeTrend15)
+         why = StringFormat("15 min me $%.1f %s", MathAbs(bid - ref), bid > ref ? "upar" : "neeche");
+   }
+   if(why == "" && SafeLevel > 0)
+   {
+      SideInfo b, s; Collect(0, b); Collect(1, s);
+      if(b.count >= SafeLevel) why = StringFormat("BUY basket L%d", b.count);
+      else if(s.count >= SafeLevel) why = StringFormat("SELL basket L%d", s.count);
+   }
+   if(why == "") return;
+   safeOn = true; safeWhy = why; safeT = nowG;
+   Disarm("SAFE EXIT: " + why);
+   lastCmdRes = "SAFE EXIT: " + why + " - nayi basket band, profit par band";
+   SideInfo b2, s2; Collect(0, b2); Collect(1, s2);
+   if(b2.count == 0) DeletePending(0);
+   if(s2.count == 0) DeletePending(1);
+   if(BlinkAlerts && !MQLInfoInteger(MQL_TESTER)) Alert("SAMU GOLD KILLER: SAFE EXIT - ", why);
+}
+
+// v1.10: START band (window / TP / STOP / SAFE EXIT) ke baad BUY + SELL ka kul profit >= EndCloseUSD -> sab band (loss me kabhi nahi)
+void NetClose()
+{
+   if(ControlMode != CTRL_APP || EndCloseUSD < 0 || WindowOpen()) return;
+   SideInfo b, s; Collect(0, b); Collect(1, s);
+   if(b.count > 0 && s.count > 0 && b.profit + s.profit >= EndCloseUSD)
+   {
+      string why = StringFormat("Kul profit $%.2f (BUY %d + SELL %d)%s", b.profit + s.profit, b.count, s.count, safeOn ? " - SAFE EXIT" : "");
+      CloseSide(0, why); CloseSide(1, why);
+   }
 }
 
 // v1.09: is START ka TP gino; max TP poore -> START turant band (window ka intezaar nahi).
@@ -1353,6 +1449,7 @@ void Disarm(string why)
 {
    if(!armed) return;
    armed = false; SaveArm(); pushNow = true;
+   if(ControlMode == CTRL_APP) inTime = false;            // v1.10: turant (timer ka intezaar nahi)
    Print("SAMU GOLD KILLER: START band - ", why);
 }
 
@@ -1525,7 +1622,7 @@ void HandleCmd(string js)
          }
       }
    }
-   else if(cmd == "STOP")       { Disarm("App STOP"); res = "OK · nayi basket band"; }
+   else if(cmd == "STOP")       { Disarm("App STOP"); res = "OK · nayi basket band, kul $1+ profit par sab band"; }
    else if(cmd == "CLOSE_BUY")  { CloseSide(0, "App CLOSE BUY"); res = "OK · BUY band"; }
    else if(cmd == "CLOSE_SELL") { CloseSide(1, "App CLOSE SELL"); res = "OK · SELL band"; }
    else if(cmd == "CLOSE_ALL")  { Disarm("App CLOSE ALL"); CloseSide(0, "App CLOSE ALL"); CloseSide(1, "App CLOSE ALL"); res = "OK · sab band, START band"; }
@@ -1578,7 +1675,7 @@ string BuildStatus()
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double flt = b.profit + s.profit;
 
-   string j = "{\"v\":1,\"ea\":\"1.09\",\"t\":" + IntegerToString(now);
+   string j = "{\"v\":1,\"ea\":\"1.10\",\"t\":" + IntegerToString(now);
    j += ",\"acc\":\"" + acc + "\",\"srv\":\"" + JEsc(AccountInfoString(ACCOUNT_SERVER)) + "\",\"sym\":\"" + _Symbol + "\"";
    j += ",\"bid\":" + JD(bid, _Digits) + ",\"ask\":" + JD(ask, _Digits) + ",\"sp\":" + JD(ask - bid);
    j += ",\"bal\":" + JD(AccountInfoDouble(ACCOUNT_BALANCE)) + ",\"eq\":" + JD(AccountInfoDouble(ACCOUNT_EQUITY)) + ",\"fl\":" + JD(flt) + ",\"tp\":" + JD(BasketTP_USD);
@@ -1586,7 +1683,8 @@ string BuildStatus()
    j += ",\"armT0\":" + IntegerToString(armT0) + ",\"armEnd\":" + IntegerToString(armEnd) + ",\"tpDone\":" + IntegerToString(armTP) + ",\"maxTP\":" + IntegerToString(armMaxTP);
    j += ",\"endClose\":" + JD(EndCloseUSD) + ",\"paused\":" + (paused ? "true" : "false") + ",\"inTime\":" + (inTime ? "true" : "false");
    j += ",\"calm\":{\"r30\":" + JD(calmRange) + ",\"lim\":" + JD(CalmRangeUSD, 1) + ",\"min\":" + IntegerToString(CalmMinutes) + ",\"ok\":" + (calmOk ? "true" : "false") + "}";
-   j += ",\"ovr\":" + (StartOverride ? "true" : "false");                       // v1.07
+   j += ",\"ovr\":" + (StartOverride ? "true" : "false");
+   j += ",\"safe\":{\"on\":" + (safeOn ? "true" : "false") + ",\"why\":\"" + JEsc(safeWhy) + "\",\"t\":" + IntegerToString(safeT) + ",\"use\":" + (UseSafeExit ? "true" : "false") + "}";   // v1.10                       // v1.07
    // news (GMT)
    j += ",\"news\":{\"block\":" + (newsBlock ? "true" : "false") + ",\"text\":\"" + JEsc(newsText) + "\",\"list\":[";
    int nn = 0;

@@ -74,7 +74,15 @@ ok(['GREEN', 'RED'].includes(L.verdict({ online: true, r30: 9, tr30: L.trend(mil
 let ad = L.advice({ level: 'GREEN' }, sideT); ok(ad.go === 'YES' && ad.win === 60 && ad.maxTP === 1, 'sideways GREEN -> 60m / 1 TP');
 ad = L.advice({ level: 'GREEN' }, upT); ok(ad.go === 'YES' && ad.win === 30 && ad.maxTP === 1, 'trend GREEN -> 30m / 1 TP');
 ad = L.advice({ level: 'RED' }, sideT); ok(ad.go === 'NO' && /AVOID/.test(ad.title), 'RED -> AVOID');
-ok(html.includes('id="anaBtn"') && html.includes("$('anaBtn').onclick = showAnalysis"), 'ANALYSIS button juda');
+ok(html.includes('id="anaBtn"') && html.includes("$('anaBtn').onclick = runAnalysis"), 'ANALYSIS button -> jaanch (runAnalysis)');
+ok(/7000/.test(html) && /AN_STEPS = \[/.test(html), 'ANALYSIS ~7 sec ki jaanch, phir signal');
+// ring (v1.3.0)
+const vG = { level: 'GREEN', score: 10 }, vR = { level: 'RED', score: 70 }, nw = 1800000000;
+let rg = L.ring({ armed: false }, vG, true, nw); ok(rg.mode === 'idle' && rg.col === 'GREEN' && rg.f === 0.9, 'START nahi: ring = market mood GREEN');
+rg = L.ring({ armed: false }, vR, true, nw); ok(rg.mode === 'idle' && rg.col === 'RED', 'START nahi: ring = market mood RED');
+rg = L.ring({ armed: true, armT0: nw - 60, armEnd: nw + 1740 }, vR, true, nw); ok(rg.mode === 'armed' && rg.col === 'GREEN' && Math.abs(rg.f - 1740 / 1800) < 1e-9, 'START: naya 30 min countdown, GREEN');
+rg = L.ring({ armed: false, safe: { on: true, why: 'News USD CPI' } }, vG, true, nw); ok(rg.mode === 'safe' && rg.col === 'RED', 'SAFE EXIT: ring RED');
+rg = L.ring(null, vG, false, nw); ok(rg.mode === 'off' && rg.f === 0, 'offline: ring khaali');
 
 // command
 const c = L.cmd('START', { win: 60, maxTP: 2 }, 1764080000123);
@@ -93,14 +101,14 @@ ok(enc.id === L.hex(L.sha256('SGKID:K7M3QX9PA'), 8) && enc.c.length === 2 * (tok
 ok(L.pairDecrypt('K7M3QX9PA', enc) === tok, 'sahi code se token khulta hai');
 ok(L.pairDecrypt('K7M3QX9PB', enc) === null, 'galat code se nahi khulta');
 // EA ke saath same niyam
-const eaSrc = fs.readFileSync('ea/SAMU GOLD KILLER v1.09.mq5', 'utf8');
+const eaSrc = fs.readFileSync('ea/SAMU GOLD KILLER v1.10.mq5', 'utf8');
 ok(/i < 5000; i\+\+/.test(eaSrc) && logic.includes('i < 5000; i++'), 'KDF 5000 dono me');
 ok(eaSrc.includes('"SGK1:"') && eaSrc.includes('"SGKID:"') && eaSrc.includes('code + ":" + nonce'), 'EA: SGK1 / SGKID / code:nonce');
 ok(eaSrc.includes('ABCDEFGHJKMNPQRSTUVWXYZ23456789') && logic.includes('ABCDEFGHJKMNPQRSTUVWXYZ23456789'), 'code ke akshar dono me same');
 
 // demo status = EA status keys
 const D = JSON.parse(fs.readFileSync('data/demo-status.json', 'utf8'));
-const ea = fs.readFileSync('ea/SAMU GOLD KILLER v1.09.mq5', 'utf8');
+const ea = fs.readFileSync('ea/SAMU GOLD KILLER v1.10.mq5', 'utf8');
 const miss = Object.keys(D).filter(k => !ea.includes('\\"' + k + '\\":'));
 ok(!miss.length, 'demo ke sab keys EA bhejta hai ' + miss.join(','));
 ok(D.bars.length === 120 && D.bars[0].length === 5, 'demo 120 bars');
