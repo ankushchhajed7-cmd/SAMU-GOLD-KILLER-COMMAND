@@ -1,6 +1,6 @@
 // EA file ki saadhi jaanch (MetaEditor yahan nahi): brackets, zaroori functions/inputs, version
 const fs = require('fs');
-const f = 'ea/SAMU GOLD KILLER v1.11.mq5';
+const f = 'ea/SAMU GOLD KILLER v1.12.mq5';
 const src = fs.readFileSync(f, 'utf8');
 let code = '', i = 0, n = src.length;
 while (i < n) {                                  // strings, chars, comments hatao
@@ -15,9 +15,9 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
 const st = []; const pairs = { ')': '(', ']': '[', '}': '{' }; let bad = null, line = 1;
 for (const ch of code) { if (ch === '\n') line++; if ('([{'.includes(ch)) st.push([ch, line]); else if (pairs[ch]) { const t = st.pop(); if (!t || t[0] !== pairs[ch]) { bad = line; break; } } }
 ok(!bad && st.length === 0, 'brackets barabar' + (bad ? ' (line ' + bad + ')' : st.length ? ' (khula: line ' + st[st.length - 1][1] + ')' : ''));
-ok(/#property version\s+"1\.11"/.test(src), 'property version 1.11');
-ok(src.includes('·  v1.11') && src.includes('\\"ea\\":\\"1.11\\"'), 'dashboard + status par v1.11');
-for (const fn of ['Banner', 'CountTP', 'NewsStartBlock', 'SafeCheck', 'NetClose', 'RemoteOn', 'WindowOpen', 'Arm', 'Disarm', 'SaveArm', 'LoadArm', 'UpdateCalm', 'GhReq', 'PollControl', 'HandleCmd', 'PushStatus', 'BuildStatus', 'DeepCount', 'Base64', 'JStr', 'JEsc', 'InitToken', 'MakePairCode', 'ResetToken', 'PairDecrypt', 'PollPair', 'Sha', 'Unhex', 'HexOf'])
+ok(/#property version\s+"1\.12"/.test(src), 'property version 1.12');
+ok(src.includes('·  v1.12') && src.includes('\\"ea\\":\\"1.12\\"'), 'dashboard + status par v1.12');
+for (const fn of ['Banner', 'CountTP', 'CycTrack', 'CycEnd', 'CycPL', 'CycSave', 'CycLoad', 'CycJson', 'NewsStartBlock', 'SafeCheck', 'NetClose', 'RemoteOn', 'WindowOpen', 'Arm', 'Disarm', 'SaveArm', 'LoadArm', 'UpdateCalm', 'GhReq', 'PollControl', 'HandleCmd', 'PushStatus', 'BuildStatus', 'DeepCount', 'Base64', 'JStr', 'JEsc', 'InitToken', 'MakePairCode', 'ResetToken', 'PairDecrypt', 'PollPair', 'Sha', 'Unhex', 'HexOf'])
   ok(new RegExp('\\b(void|bool|int|string|double)\\s+' + fn + '\\s*\\(').test(code), 'function ' + fn);
 const defs = {}; for (const m of code.matchAll(/\b(?:void|bool|int|string|double|long)\s+([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{/g)) defs[m[1]] = (defs[m[1]] || 0) + 1;
 ok(Object.values(defs).every(v => v === 1), 'koi function do baar nahi' + JSON.stringify(Object.entries(defs).filter(([, v]) => v > 1)));
@@ -29,7 +29,7 @@ ok(val('CalmRangeUSD') === '5.0' && val('CalmMinutes') === '30', 'shaant check $
 ok(val('DefaultMaxTP') === '2' && val('EndCloseUSD') === '1.0', 'max 2 TP, window ke baad $1');
 ok(val('DeepFromLevel') === '8' && val('DeepLot') === '0.20' && val('DeepTP_USD') === '15.0' && val('DeepHardLossUSD') === '4000.0', 'deep bounce L8 / 0.20 / $15 / $4000');
 // status.json me app ke zaroori keys
-for (const k of ['ea', 't', 'acc', 'bid', 'sp', 'bal', 'eq', 'fl', 'tp', 'mode', 'armed', 'armEnd', 'tpDone', 'maxTP', 'endClose', 'calm', 'news', 'buy', 'sell', 'deep', 'safe', 'today', 'lastCmd', 'banner', 'trades', 'bars'])
+for (const k of ['ea', 't', 'acc', 'bid', 'sp', 'bal', 'eq', 'fl', 'tp', 'mode', 'armed', 'armEnd', 'tpDone', 'maxTP', 'endClose', 'calm', 'news', 'buy', 'sell', 'deep', 'safe', 'cyc', 'cycNow', 'today', 'lastCmd', 'banner', 'trades', 'bars'])
   ok(src.includes('\\"' + k + '\\":'), 'status key ' + k);
 for (const c of ['START', 'STOP', 'CLOSE_BUY', 'CLOSE_SELL', 'CLOSE_ALL']) ok(src.includes('cmd == "' + c + '"'), 'command ' + c);
 ok(!/k8l", "k8v"/.test(src), 'naya 9va DETAILS row delete nahi hota');
@@ -57,4 +57,12 @@ const hc = src.slice(src.indexOf('cmd == "START"'), src.indexOf('cmd == "STOP"')
 ok(hc.indexOf('NewsStartBlock()') > 0 && hc.indexOf('NewsStartBlock()') < hc.indexOf('Arm(win'), 'app START news time me mana (Arm se pehle)');
 ok(/else if\(NewsStartBlock\(\)\)\s*\/\/ v1.11\s*\n\s*\{ MessageBox\("NEWS TIME/.test(src), 'chart START news time me mana');
 ok(val('NewsBeforeMin') === '30' && val('NewsAfterMin') === '30', 'news 30 min pehle / 30 min baad');
+// v1.12 START ka hisaab
+const ar = src.slice(src.indexOf('void Arm(int winMin'), src.indexOf('void Disarm'));
+ok(/cycOn = true; cycS = armT0; cycPx = armPx; cycBal = AccountInfoDouble\(ACCOUNT_BALANCE\)/.test(src), 'START par samay / price / balance');
+ok(/if\(cycOn && cycWhy == ""\) \{ cycWhy = why;/.test(src), 'band hone ki wajah (Disarm) yaad');
+ok(/!armed && b\.count \+ s\.count == 0\) CycEnd/.test(src), 'START band + sab trade band = hisaab poora');
+ok(/HistoryDealGetInteger\(d, DEAL_MAGIC\) != MagicNumber/.test(src), 'nateeja sirf is EA ke deal se');
+ok(/MathMin\(ArraySize\(cycRec\), 2\)/.test(src) && src.includes('CycLoad();'), 'pichhle 3 + restart par file se');
+for (const k of ['s', 'px', 'bal', 'win', 'tp', 'd', 'e', 'epx', 'bal2', 'pl', 'why', 'cl', 'lv', 'dd', 'early']) ok(src.includes('\\"' + k + '\\":'), 'cyc key ' + k);
 console.log(fail ? fail + ' FAIL' : 'ALL PASS'); process.exit(fail ? 1 : 0);
