@@ -222,6 +222,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
       <button class="core" id="startBtn" aria-label="START"><div><div class="big" id="coreBig">START</div><div class="sub" id="coreSub">EA KO SHURU KARO</div></div></button>
     </div>
     <div class="score"><div class="v" id="verdict">—</div><div class="m" id="verdictMsg">Market data aane do</div></div>
+    <div style="text-align:center;margin-top:10px"><button class="obtn" id="anaBtn" style="border-color:var(--gold);color:var(--gold-hi)">🔍 ANALYSIS — pichhle 30 min</button></div>
 
     <div class="opts">
       <div class="chipset" id="winSet"><span>WINDOW</span><button class="chip" data-v="30">30m</button><button class="chip" data-v="60">60m</button><button class="chip" data-v="90">90m</button></div>
@@ -397,7 +398,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
           <li>GitHub → Settings → Developer settings → Fine-grained token → sirf <code>SAMU-GOLD-KILLER-COMMAND</code> repo → Contents: Read and write.</li>
           <li>Wahi token yahan PIN ke saath save karo.</li>
           <li>VPS par MT5 → Tools → Options → Expert Advisors → "Allow WebRequest" me <code>https://api.github.com</code> jodo.</li>
-          <li>EA <code>SAMU GOLD KILLER v1.06</code> chart par lagao, <code>ControlMode</code> = APP, token khaali. Dashboard par JODO CODE aayega.</li>
+          <li>EA <code>SAMU GOLD KILLER v1.09</code> chart par lagao, <code>ControlMode</code> = APP, token khaali. Dashboard par JODO CODE aayega.</li>
           <li>Upar "EA jodo" me wo code likho → EA jodo.</li>
           <li>Status upar hara "EA LIVE" dikhe to sab theek.</li>
         </ol>
@@ -454,52 +455,97 @@ var SGK = (function () {
     });
     return { next: next, minsTo: next ? Math.round((next[0] - now) / 60) : null, recent: recent };
   };
+  // v1.2.0: itihaas ka risk = START kitni baar plus / aam nuksaan (ek bura din poora slot RED nahi karta)
   L.slotRisk = function (x) {
     if (!x) return 0;
     var r = 0;
-    r += Math.min(40, x.big15 * 0.5);
-    r += Math.min(25, x.big25 * 1.2);
-    if (x.plWorst <= -1000) r += 25; else if (x.plWorst <= -300) r += 10;
-    r += Math.max(0, x.deep8 - 50) * 0.3;
+    r += Math.max(0, 95 - x.win) * 3;                    // 95% se kam jeet -> risk
+    if (x.plAvg !== undefined && x.plAvg < 0) r += Math.min(30, -x.plAvg / 10);
+    r += Math.min(20, x.big25 * 0.8);
     return Math.max(0, Math.min(100, Math.round(r)));
   };
-  // o: {online, r30, r60, spread, news:{minsTo,recent,next}, slot, maxSpread, calmLim, armed}
+  // v1.2.0: pichhle `mins` min ka trend. bars: [[t,o,h,l,c],...]
+  // er = |net| / chala hua raasta (0 = sideways, 1 = seedha trend); palte = $0.80+ ke ulte move (grid ke TP mauke)
+  L.trend = function (bars, mins, now, step) {
+    step = step || 0.8;
+    var from = now - mins * 60, x = [];
+    (bars || []).forEach(function (b) { if (b[0] >= from && b[0] < now) x.push(b); });
+    if (x.length < Math.min(10, mins / 2)) return null;
+    var o = x[0][1], c = x[x.length - 1][4], hi = -1e9, lo = 1e9, path = 0, prev = o;
+    var ext = o, hE = o, lE = o, dir = 0, swings = 0;
+    x.forEach(function (b) {
+      if (b[2] > hi) hi = b[2]; if (b[3] < lo) lo = b[3];
+      path += Math.abs(b[4] - prev); prev = b[4];
+      // zigzag: candle high/low se $step ke palte gino
+      if (dir === 0) { hE = Math.max(hE, b[2]); lE = Math.min(lE, b[3]); if (hE - b[3] >= step && b[3] <= lE) { dir = -1; ext = b[3]; } else if (b[2] - lE >= step && b[2] >= hE) { dir = 1; ext = b[2]; } }
+      else if (dir === 1) { if (b[2] > ext) ext = b[2]; else if (ext - b[3] >= step) { swings++; dir = -1; ext = b[3]; } }
+      else { if (b[3] < ext) ext = b[3]; else if (b[2] - ext >= step) { swings++; dir = 1; ext = b[2]; } }
+    });
+    var net = c - o, range = hi - lo;
+    var er = path > 0 ? Math.min(1, Math.abs(net) / path) : 0;
+    var pos = range > 0 ? (c - lo) / range : 0.5;          // range me abhi kahan (0 = neeche, 1 = upar)
+    var kind;
+    if (Math.abs(net) >= 8 && er >= 0.45) kind = 'BIG';
+    else if (er >= 0.35 || Math.abs(net) >= 6) kind = 'MILD';
+    else kind = 'SIDE';
+    return { mins: mins, n: x.length, open: o, close: c, net: +net.toFixed(2), range: +range.toFixed(2), path: +path.toFixed(2), er: +er.toFixed(2), swings: swings, pos: +pos.toFixed(2), dir: net >= 0 ? 'UP' : 'DOWN', kind: kind };
+  };
+  // pichhle bars me har 30-min khidki ka median range (aaj ke market ki "aam" chaal)
+  L.medRange = function (bars, mins, now) {
+    if (!bars || bars.length < mins + 10) return null;
+    var a = [];
+    for (var e = now; e >= bars[0][0] + mins * 60; e -= 5 * 60) { var r = L.range(bars, mins, e); if (r !== null) a.push(r); }
+    if (a.length < 3) return null;
+    a.sort(function (p, q) { return p - q; });
+    return a[Math.floor(a.length / 2)];
+  };
+  // o: {online, r30, r60, spread, news:{minsTo,recent,next}, slot, maxSpread, tr30, tr60, med30}
+  // v1.2.0: sirf 2 rang — GREEN = trade lo, RED = avoid. RED: EA offline, news 30 min ke andar, ya risk score 50+.
   L.verdict = function (o) {
-    var R = [], red = false, yel = false, score = 0;
-    function add(ok, lvl, text) { R.push({ ok: ok, lvl: ok ? 'ok' : lvl, text: text }); if (!ok && lvl === 'no') red = true; if (!ok && lvl === 'wa') yel = true; }
+    var R = [], hard = false, score = 0;
+    function add(ok, lvl, text, pts) { R.push({ ok: ok, lvl: ok ? 'ok' : lvl, text: text }); if (!ok) score += pts || 0; }
     if (!o.online) { add(false, 'no', 'EA offline — START VPS tak nahi pahunchega'); return { level: 'RED', score: 100, reasons: R, msg: 'EA offline hai' }; }
-    var lim = o.calmLim || 5;
-    if (o.r30 === null || o.r30 === undefined) add(false, 'wa', 'Pichhle 30 min ka data nahi');
-    else if (o.r30 >= 10) { add(false, 'no', 'Pichhle 30 min me gold $' + o.r30.toFixed(1) + ' hila — market tez'); score += 40; }
-    else if (o.r30 >= lim) { add(false, 'wa', 'Pichhle 30 min: $' + o.r30.toFixed(1) + ' (EA ki seema $' + lim + ') — EA basket nahi kholega'); score += 22; }
-    else add(true, 'ok', 'Pichhle 30 min: $' + o.r30.toFixed(1) + ' — shaant');
-    if (o.r60 !== null && o.r60 !== undefined) {
-      if (o.r60 >= 20) { add(false, 'no', 'Pichhle 1 ghante me $' + o.r60.toFixed(1) + ' ka move'); score += 20; }
-      else if (o.r60 >= 12) { add(false, 'wa', 'Pichhla 1 ghanta: $' + o.r60.toFixed(1)); score += 10; }
-      else add(true, 'ok', 'Pichhla 1 ghanta: $' + o.r60.toFixed(1));
+    var t = o.tr30;
+    if (!t) add(false, 'wa', 'Pichhle 30 min ka data nahi', 15);
+    else if (t.kind === 'BIG') add(false, 'no', 'Pichhle 30 min: BADA TREND ' + (t.dir === 'UP' ? '↑' : '↓') + ' $' + Math.abs(t.net).toFixed(1) + ' (seedhapan ' + Math.round(t.er * 100) + '%) — ek side gehri ho sakti hai, 30 min / 1 TP hi rakho', 40);
+    else if (t.kind === 'MILD') add(false, 'wa', 'Pichhle 30 min: halka trend ' + (t.dir === 'UP' ? '↑' : '↓') + ' $' + Math.abs(t.net).toFixed(1) + ' (seedhapan ' + Math.round(t.er * 100) + '%) — TP jaldi aata hai', 10);
+    else add(true, 'ok', 'Pichhle 30 min: SIDEWAYS — range $' + t.range.toFixed(1) + ', ' + t.swings + ' palte (grid ke liye achha)');
+    var t6 = o.tr60;
+    if (t6 && t6.kind === 'BIG' && (!t || t.kind !== 'BIG')) add(false, 'wa', 'Pichhla 1 ghanta: bada trend ' + (t6.dir === 'UP' ? '↑' : '↓') + ' $' + Math.abs(t6.net).toFixed(1), 15);
+    else if (t6) add(true, 'ok', 'Pichhla 1 ghanta: ' + (t6.kind === 'SIDE' ? 'sideways' : t6.kind === 'MILD' ? 'halka trend' : 'bada trend') + ' (' + (t6.net >= 0 ? '+' : '−') + '$' + Math.abs(t6.net).toFixed(1) + ')');
+    if (o.r30 !== null && o.r30 !== undefined && o.med30) {
+      if (o.r30 >= o.med30 * 1.8 && o.r30 >= 8) add(false, 'wa', 'Gold achanak tez: 30 min $' + o.r30.toFixed(1) + ' (aaj aam $' + o.med30.toFixed(1) + ') — basket gehri ho sakti hai', 25);
+      else add(true, 'ok', 'Chaal aam jaisi: 30 min $' + o.r30.toFixed(1) + ' (aaj aam $' + o.med30.toFixed(1) + ')');
     }
-    var nw = o.news || {};
-    if (nw.recent) { add(false, 'no', 'Abhi news aayi: ' + nw.recent[1]); score += 35; }
-    else if (nw.minsTo !== null && nw.minsTo !== undefined && nw.minsTo <= 60) { add(false, 'no', 'News ' + nw.minsTo + ' min me: ' + nw.next[1]); score += 35; }
-    else if (nw.minsTo !== null && nw.minsTo !== undefined && nw.minsTo <= 120) { add(false, 'wa', 'News ' + nw.minsTo + ' min me: ' + nw.next[1]); score += 12; }
+    if (o.r30 >= 25) add(false, 'no', '30 min me $' + o.r30.toFixed(1) + ' — bahut tez', 25);
+    var nw = o.news || {}, has = nw.minsTo !== null && nw.minsTo !== undefined;
+    if (nw.recent) { add(false, 'no', 'Abhi news aayi: ' + nw.recent[1]); hard = true; }
+    else if (has && nw.minsTo <= 30) { add(false, 'no', 'News ' + nw.minsTo + ' min me: ' + nw.next[1]); hard = true; }
+    else if (has && nw.minsTo <= 60) add(false, 'wa', 'News ' + nw.minsTo + ' min me: ' + nw.next[1] + ' — 30 min window rakho', 25);
+    else if (has && nw.minsTo <= 120) add(false, 'wa', 'News ' + nw.minsTo + ' min me: ' + nw.next[1], 8);
     else add(true, 'ok', 'Agle 2 ghante koi badi news nahi');
     var ms = o.maxSpread || 0.5;
     if (o.spread !== null && o.spread !== undefined) {
-      if (o.spread > ms) { add(false, 'wa', 'Spread $' + o.spread.toFixed(2) + ' zyada'); score += 8; }
+      if (o.spread > ms) add(false, 'wa', 'Spread $' + o.spread.toFixed(2) + ' zyada', 8);
       else add(true, 'ok', 'Spread $' + o.spread.toFixed(2));
     }
     var s = o.slot;
     if (s) {
-      var sr = L.slotRisk(s);
-      if (s.plWorst <= -1000 || s.big25 >= 20) { add(false, 'no', 'Itihaas: isi samay ' + s.big25 + '% din $25+ move, sabse bura ' + L.kmoney(s.plWorst)); score += 25; }
-      else if (s.big15 >= 40 || s.plWorst <= -300) { add(false, 'wa', 'Itihaas: isi samay ' + s.big15 + '% din $15+ move'); score += 12; }
+      if (s.win < 85) add(false, 'wa', 'Itihaas: isi samay sirf ' + s.win + '% START plus me', 20);
+      else if (s.win < 92) add(false, 'wa', 'Itihaas: isi samay ' + s.win + '% START plus me', 8);
       else add(true, 'ok', 'Itihaas: isi samay ' + s.win + '% START plus me');
-      score += Math.round(sr * 0.15);
     }
     score = Math.max(0, Math.min(100, score));
-    var level = red ? 'RED' : yel ? 'YELLOW' : 'GREEN';
-    var msg = level === 'GREEN' ? 'Market shaant — START theek' : level === 'YELLOW' ? 'Dhyan se — chhoti window rakho' : 'Abhi START mat dabao';
+    var level = hard || score >= 50 ? 'RED' : 'GREEN';
+    var msg = level === 'GREEN' ? 'TRADE LO — START kar sakte ho' : hard ? 'AVOID — news ke paas' : 'AVOID — market bahut tez / trend';
     return { level: level, score: score, reasons: R, msg: msg };
+  };
+  // v1.2.0: ANALYSIS button ka faisla — trade lo / dhyan / mat lo + sujhaav window / TP
+  // Simulator (3.5 din gold M1): 30m/1TP har halat me sabse kam drawdown; sideways me TP dheere aata hai -> 60m/1TP.
+  L.advice = function (v, t) {
+    if (v.level !== 'GREEN') return { go: 'NO', title: 'AVOID — TRADE MAT LO', win: 30, maxTP: 1 };
+    if (t && t.kind === 'SIDE') return { go: 'YES', title: 'TRADE LO — market sideways', win: 60, maxTP: 1 };
+    return { go: 'YES', title: 'TRADE LO — ' + (t && t.kind === 'BIG' ? 'trend, sirf 30 min / 1 TP' : 'halka trend, TP jaldi'), win: 30, maxTP: 1 };
   };
   L.cmd = function (kind, extra, nowMs) {
     var c = { v: 1, id: nowMs, cmd: kind, ts: Math.floor(nowMs / 1000), by: 'app' };
@@ -560,7 +606,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.1.2';
+var APP_VERSION = '1.2.0';
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -700,6 +746,30 @@ function applyBlink() { document.body.classList.toggle('blinkon', !!cfg.blink); 
 applyBlink();
 
 // ---------- chips ----------
+// v1.2.0: ANALYSIS button — market sideways hai ya trend, trade lena hai ya nahi
+function showAnalysis() {
+  var v = S.verdict, t = S.tr30, t6 = S.tr60;
+  if (!online() || !v) { modal('ANALYSIS', '<p>EA ka live data nahi aa raha. Pehle EA LIVE hona chahiye.</p>'); return; }
+  var a = L.advice(v, t), col = a.go === 'YES' ? 'g' : 'r';
+  var kindTxt = !t ? '—' : t.kind === 'SIDE' ? 'SIDEWAYS ↔' : t.kind === 'MILD' ? 'HALKA TREND ' + (t.dir === 'UP' ? '↑' : '↓') : 'BADA TREND ' + (t.dir === 'UP' ? '↑' : '↓');
+  var h = '<div style="text-align:center;font:800 22px/1.25 var(--sans);letter-spacing:.05em;padding:14px 10px;border-radius:12px;border:2px solid var(--' + (col === 'g' ? 'green' : 'red') + ');background:var(--' + (col === 'g' ? 'green' : 'red') + '-bg);color:var(--' + (col === 'g' ? 'green' : 'red') + ')">' + (col === 'g' ? '✅ ' : '⛔ ') + esc(a.title) + '</div>';
+  h += '<p style="text-align:center;margin:4px 0 12px">Market (30 min): <b>' + kindTxt + '</b></p>';
+  if (t) {
+    h += '<div class="kv"><span class="t">Range (upar–neeche)</span><b class="num">$' + t.range.toFixed(1) + '</b></div>';
+    h += '<div class="kv"><span class="t">Shuru → ab</span><b class="num ' + (t.net >= 0 ? 'g' : 'r') + '">' + (t.net >= 0 ? '+' : '−') + '$' + Math.abs(t.net).toFixed(1) + '</b></div>';
+    h += '<div class="kv"><span class="t">Seedhapan (0% sideways · 100% seedha)</span><b class="num">' + Math.round(t.er * 100) + '%</b></div>';
+    h += '<div class="kv"><span class="t">$0.80 ke palte (grid ke mauke)</span><b class="num">' + t.swings + '</b></div>';
+    if (S.med30) h += '<div class="kv"><span class="t">Aaj 30 min ki aam chaal</span><b class="num">$' + S.med30.toFixed(1) + '</b></div>';
+    if (t6) h += '<div class="kv"><span class="t">Pichhla 1 ghanta</span><b class="num">' + (t6.net >= 0 ? '+' : '−') + '$' + Math.abs(t6.net).toFixed(1) + ' · ' + (t6.kind === 'SIDE' ? 'sideways' : 'trend') + '</b></div>';
+  }
+  var nw = S.nn || {};
+  h += '<div class="kv"><span class="t">Agli news</span><b>' + (nw.recent ? 'abhi aayi' : nw.minsTo !== null && nw.minsTo !== undefined ? nw.minsTo + ' min' : '2 ghante+ nahi') + '</b></div>';
+  h += '<p style="margin-top:10px">Risk <b style="color:var(--' + (col === 'g' ? 'green' : 'red') + ')">' + v.level + ' ' + v.score + '/100</b> · Sujhaav: <b>' + a.win + ' min / ' + a.maxTP + ' TP</b></p>';
+  h += '<p class="muted" style="font-size:12px">Trend me TP jaldi aata hai par basket gehri ho sakti hai. Sideways me TP dheere aata hai, drawdown kam. Ye bhavishyavaani nahi hai.</p>';
+  var btns = [{ t: 'Band karo' }];
+  if (a.go !== 'NO') btns.push({ t: a.win + 'm / ' + a.maxTP + ' TP lagao', c: 'gbtn', f: function () { cfg.win = a.win; cfg.maxTP = a.maxTP; saveCfg(); chips('winSet', 'win'); chips('tpSet', 'maxTP'); render(); toast('Setting lag gayi: ' + a.win + 'm / ' + a.maxTP + ' TP'); } });
+  modal('ANALYSIS · ' + L.hm(L.istMin(nowSec())) + ' IST', h, btns);
+}
 function chips(id, key) {
   var set = $(id);
   set.querySelectorAll('.chip').forEach(function (c) {
@@ -708,6 +778,7 @@ function chips(id, key) {
   });
 }
 chips('winSet', 'win'); chips('tpSet', 'maxTP');
+$('anaBtn').onclick = showAnalysis;
 
 // ---------- GitHub ----------
 function hdr(raw) { var h = { 'Accept': raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; if (token) h.Authorization = 'Bearer ' + token; return h; }
@@ -818,7 +889,7 @@ function render() {
   if (!S.ok && S.err) { $('liveTxt').textContent = 'GitHub se nahi juda'; $('liveSub').textContent = S.err; }
   else if (on) { $('liveTxt').innerHTML = '<span class="g">EA LIVE</span> · ' + esc(st.sym || '') + ' · ' + esc(st.acc || ''); $('liveSub').textContent = 'v' + (st.ea || '?') + ' · ' + (now - st.t) + ' sec pehle · ' + (token ? 'buttons chalu' : 'sirf dekhna'); }
   else if (st) { $('liveTxt').innerHTML = '<span class="r blink">EA OFFLINE</span>'; $('liveSub').textContent = 'Aakhri khabar ' + Math.round((now - st.t) / 60) + ' min pehle — VPS / MT5 dekho'; }
-  else { $('liveTxt').textContent = 'EA ka status nahi mila'; $('liveSub').textContent = token ? 'EA v1.06 lagao → Settings → EA jodo' : 'Settings me token daalo'; }
+  else { $('liveTxt').textContent = 'EA ka status nahi mila'; $('liveSub').textContent = token ? 'EA v1.09 lagao → Settings → EA jodo' : 'Settings me token daalo'; }
   if (st && !on) alertOnce('off', 'EA OFFLINE', 'VPS / MT5 dekho', 330); else clearAlert('off');
 
   // analysis inputs
@@ -828,8 +899,9 @@ function render() {
   var reg = L.regime(r30);
   var slot = L.slotStats(S.hist, ist, reg);
   var nn = L.newsNear(newsList(), now);
-  var v = L.verdict({ online: on, r30: r30, r60: r60, spread: st ? st.sp : null, news: nn, slot: slot, calmLim: st && st.calm ? st.calm.lim : 5 });
-  S.verdict = v; S.r30 = r30;
+  var tr30 = L.trend(bars, 30, lastT), tr60 = L.trend(bars, 60, lastT), med30 = L.medRange(bars, 30, lastT);
+  var v = L.verdict({ online: on, r30: r30, r60: r60, spread: st ? st.sp : null, news: nn, slot: slot, tr30: tr30, tr60: tr60, med30: med30 });
+  S.verdict = v; S.r30 = r30; S.tr30 = tr30; S.tr60 = tr60; S.med30 = med30; S.nn = nn;
 
   // vault ring
   var arc = $('arc'), C = 2 * Math.PI * 128, f = on ? Math.max(.04, 1 - v.score / 100) : 0;
@@ -860,7 +932,7 @@ function render() {
     bt = st.banner && st.banner.t || 'STATUS'; bm = st.banner && st.banner.m || ''; var k = st.banner && st.banner.k || 'a';
     bc = k === 'g' ? 'bn-g' : k === 'r' ? 'bn-r' : 'bn-a'; blink = k === 'r';
     if (!on) { bt = 'OFFLINE'; bm = 'EA ka status ' + Math.round((now - st.t) / 60) + ' min se nahi aaya. VPS, MT5 aur WebRequest dekho.'; bc = 'bn-r'; blink = true; }
-  } else if (token || localStorage.getItem('sgkc_tok')) { bt = 'INTEZAAR'; bm = 'EA v1.06 chart par lagao, dashboard ka JODO CODE Settings → EA jodo me likho.'; }
+  } else if (token || localStorage.getItem('sgkc_tok')) { bt = 'INTEZAAR'; bm = 'EA v1.09 chart par lagao, dashboard ka JODO CODE Settings → EA jodo me likho.'; }
   var ban = $('banner'); ban.className = 'banner ' + bc + (blink ? ' glow' : '');
   $('banT').textContent = bt; $('banT').className = blink ? 'blink' : ''; $('banM').textContent = bm;
   if (st && st.banner && st.banner.k === 'r' && on) alertOnce('ban_' + st.banner.t, 'SAMU GOLD KILLER: ' + st.banner.t, st.banner.m, 440); else clearAlert('ban_' + (st && st.banner ? st.banner.t : ''));

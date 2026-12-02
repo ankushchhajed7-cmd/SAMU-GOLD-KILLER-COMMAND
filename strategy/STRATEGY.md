@@ -11,7 +11,7 @@ Original: "GOLD KILLER V10" (MT4, InstaForex). MT5 clone, rules 2267 trades + li
 
 ## Kab nayi basket (v1.05 APP mode)
 - Sirf START ke baad: app ya chart ka START button. Window 30/60/90 min, max TP 1/2/3 (default 60 min, 2 TP).
-- Max TP ya window khatam → nayi basket band. Khuli basket ke level aur $30 TP chalte rehte hain.
+- Max TP poore (v1.09: turant) ya window khatam → START band, nayi basket band. Khuli basket ke level chalte hain aur $1+ profit par band.
 - Window ke baad (ya STOP ke baad) basket $1+ profit me ho → turant band.
 - Shaant check: pichhle 30 min ka gold range < $5 tabhi nayi basket.
 - News: high-impact USD news se 30 min pehle / baad nayi basket nahi.

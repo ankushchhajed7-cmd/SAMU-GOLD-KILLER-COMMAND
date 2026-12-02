@@ -1,11 +1,12 @@
 # STATE — SAMU GOLD KILLER COMMAND
 
 ## Abhi
-**v1.1.2** (branch `feature-v1.1.2`), 25 Nov 2026 — CLOSE button daba ke rakhne par text select nahi hota.
+**v1.2.0** (branch `feature-v1.2.0`), 2 Dec 2026 — sirf 2 rang (GREEN = trade lo, RED = avoid), 🔍 ANALYSIS button, EA v1.09 (TP poore = cycle khatam).
 
 ## Version history
 | Version | Date | Kya |
 |---|---|---|
+| v1.2.0 | 2 Dec 2026 | Owner: "din me 90% RED, RED par START karke bhi kam DD me success". Wajah: (1) itihaas slot me ek bhi −$1000 din = hamesha RED (101 din me deep-bounce −$4k ek-do baar) → 48 me se ~21–31 slot hamesha RED; (2) 30 min $10 / 1 ghanta $20 = RED, par aaj gold ka aam 30 min range $14–17; (3) ek bhi laal kaaran = RED, score 52 par bhi. Ab: **sirf GREEN / RED** (owner ka faisla). RED = EA offline, news 30 min ke andar, ya score 50+. Score: bada trend 40, achanak tez (aaj ke aam range ka 1.8x) 25, $25+ / 30 min 25, news 30–60 min 25, itihaas sirf jeet % (plWorst nahi). Naya `L.trend` (seedhapan = net/raasta, $0.80 palte), `L.medRange`, `L.advice`. COMMAND par **🔍 ANALYSIS** button: SIDEWAYS / HALKA TREND / BADA TREND, TRADE LO / AVOID, sujhaav window/TP + "lagao" button. Simulator (Twelve Data XAU/USD M1, 28 Nov–2 Dec, ~3.5 din, ruff): 30m/1TP sabse kam DD har halat me; sideways START → 20% me 30 min me TP, trend → 64%; sabse bure DD sideways ke baad bhi aaye (pichhla 30 min aage ka bada DD nahi batata). EA v1.09 (ea/). |
 | v1.1.2 | 25 Nov 2026 | Phone par CLOSE SELL daba ke rakhne se "CLOSE" text select ho gaya aur hold toot gaya. Buttons par user-select none + touch-callout none + touch-action none + pointer capture. Merge push par GitHub ne Pages nahi chalaya tha, dusre chhote merge se dobara. |
 | v1.1.1 | 25 Nov 2026 | Pehle live test (CLOSE BUY, demo 1546, EA v1.05 token type karke): pehli baar "Unexpected end of JSON input" (GitHub 502 khaali jawab), dusri baar OK. Ab jawab safe padhte hain + 5xx / 409 / 422 / network par 2 baar khud dobara (naya sha). EA v1.05 live: status har 30 sec aa raha. |
 | v1.1.0 | 25 Nov 2026 | Owner: VPS par token paste mushkil. **EA v1.06**: GitHubToken khaali → dashboard par JODO CODE (9 akshar, jaise K7M-3QX-9PA). App Settings → "EA jodo" → app token ko code se lock karke `live/pair.json` (SHA-256 KDF 5000 + XOR stream, id = SHA256("SGKID:"+code)[0..8]). EA har 30 sec bina token padhta, kholta, `MQL5\Files` (Common) `SGK_tok_<magic>.txt` me save, pair.json mitata. 401 → file mit ke naya code. Tests: JS sha256 = node crypto, Python se KDF jaanch. |
@@ -16,7 +17,7 @@
 2. GitHub → Settings → Developer settings → Fine-grained token → sirf is repo → Contents: Read and write. Expiry 90 din.
 3. App → SETTINGS → token + PIN save → "Connection jaancho".
 4. VPS MT5 → Tools → Options → Expert Advisors → Allow WebRequest → `https://api.github.com`.
-5. `SAMU GOLD KILLER v1.06` (VPS Helper se aata hai) → XAUUSDm chart → `ControlMode = APP`, `GitHubToken` khaali.
+5. `SAMU GOLD KILLER v1.09` (VPS Helper se aata hai) → XAUUSDm chart → `ControlMode = APP`, `GitHubToken` khaali.
 6. Dashboard ka JODO CODE → app Settings → "EA jodo".
 7. App me hara "EA LIVE" dikhe → START.
 
@@ -28,6 +29,7 @@
 - Repo public hai: live branch me equity / basket dikh sakta hai (account no. sirf aakhri 4 ank). Chhupana ho to live data alag private repo me (app + EA me repo badal sakte hain).
 
 ## Baaki
-- EA v1.06 samusignal/vps-ea me (VPS Helper). Demo 1546 par 1–2 hafte test.
+- EA v1.09 samusignal/vps-ea me (VPS Helper copy + compile). Chart par v1.08 hata ke v1.09 lagana manual (token SGK_tok file me hai, JODO CODE dobara nahi chahiye). Demo 1546 par test.
+- Naye GREEN/RED ki seema 3.5 din ke data par hai — 1–2 hafte ke live START (control.json me verdict/score) se dobara jaanchna.
 - MetaEditor me compile check (yahan compile nahi hota; tests/ea-check.js saadhi jaanch karta hai).
 - Tester me APP mode = Session1/Session2 shuru par khud START (Lab jaisa).
