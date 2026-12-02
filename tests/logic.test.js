@@ -40,20 +40,41 @@ ok(L.slotStats(H, 545, 'calm').used === 'all', 'kam din wala regime -> sab din')
 const nn = L.newsNear([[now + 1800, 'USD CPI'], [now + 9000, 'USD X'], [now - 600, 'USD Old']], now);
 ok(nn.minsTo === 30 && nn.next[1] === 'USD CPI' && nn.recent[1] === 'USD Old', 'news: agli 30 min, abhi 10 min pehle');
 
-// verdict
+// trend (v1.2.0)
+const mk = (fn) => { const b = []; for (let i = 0; i < 60; i++) { const c = fn(i), p = fn(i - 1); b.push([t0 + i * 60, p, Math.max(p, c) + 0.3, Math.min(p, c) - 0.3, c]); } return b; };
+const tn = t0 + 60 * 60;
+const side = mk(i => 100 + 3 * Math.sin(i / 2));
+let tr = L.trend(side, 30, tn); ok(tr && tr.kind === 'SIDE' && tr.er < 0.35 && tr.swings >= 3, 'sideways = SIDE (er ' + (tr && tr.er) + ', palte ' + (tr && tr.swings) + ')');
+const up = mk(i => 100 + i * 0.5);
+tr = L.trend(up, 30, tn); ok(tr && tr.kind === 'BIG' && tr.dir === 'UP' && tr.er > 0.9, 'seedha $15 upar = BADA TREND ↑');
+const mild = mk(i => 100 + i * 0.2 + 1.2 * Math.sin(i));
+tr = L.trend(mild, 30, tn); ok(tr && tr.kind === 'MILD', 'halka trend = MILD (' + (tr && tr.kind) + ' er ' + (tr && tr.er) + ')');
+ok(L.trend([], 30, tn) === null, 'khali bars = null');
+ok(L.medRange(side, 30, tn) > 0, 'aaj ki aam chaal (median range)');
+
+// verdict: sirf GREEN (trade lo) / RED (avoid)
+const sideT = L.trend(side, 30, tn), upT = L.trend(up, 30, tn);
 const slotOk = { n: 70, win: 99, big15: 10, big25: 0, plWorst: 5, deep8: 50 };
-let v = L.verdict({ online: true, r30: 3, r60: 6, spread: 0.16, news: { minsTo: null }, slot: slotOk });
-ok(v.level === 'GREEN', 'shaant market = GREEN (' + v.score + ')');
-v = L.verdict({ online: true, r30: 6, r60: 8, spread: 0.16, news: { minsTo: null }, slot: slotOk });
-ok(v.level === 'YELLOW', '30m $6 = YELLOW');
-v = L.verdict({ online: true, r30: 12, r60: 14, spread: 0.16, news: { minsTo: null }, slot: slotOk });
-ok(v.level === 'RED', '30m $12 = RED');
-v = L.verdict({ online: true, r30: 3, r60: 6, spread: 0.16, news: { minsTo: 40, next: [0, 'USD CPI'] }, slot: slotOk });
-ok(v.level === 'RED' && v.reasons.some(r => /CPI/.test(r.text)), 'news 40 min me = RED');
-v = L.verdict({ online: true, r30: 3, r60: 6, spread: 0.16, news: { minsTo: null }, slot: { n: 70, win: 96, big15: 30, big25: 25, plWorst: -2410, deep8: 60 } });
-ok(v.level === 'RED', 'itihaas me -$2.4k = RED');
+let v = L.verdict({ online: true, r30: 6, r60: 8, spread: 0.16, news: { minsTo: null }, slot: slotOk, tr30: sideT, med30: 7 });
+ok(v.level === 'GREEN', 'sideways = GREEN (' + v.score + ')');
+v = L.verdict({ online: true, r30: 16, r60: 20, spread: 0.16, news: { minsTo: null }, slot: slotOk, tr30: sideT, med30: 15 });
+ok(v.level === 'GREEN', 'aaj ka aam $16 range (sideways) = GREEN, pehle RED tha (' + v.score + ')');
+v = L.verdict({ online: true, r30: 15, r60: 20, spread: 0.16, news: { minsTo: null }, slot: { n: 70, win: 96, big15: 30, big25: 3, plWorst: -4037, deep8: 60 }, tr30: sideT, med30: 14 });
+ok(v.level === 'GREEN', 'itihaas me ek -$4k din se slot RED nahi (' + v.score + ')');
+v = L.verdict({ online: true, r30: 15, r60: 20, spread: 0.16, news: { minsTo: null }, slot: slotOk, tr30: upT, med30: 6 });
+ok(v.level === 'RED', 'bada trend + achanak tez = RED (' + v.score + ')');
+v = L.verdict({ online: true, r30: 6, r60: 8, spread: 0.16, news: { minsTo: 20, next: [0, 'USD CPI'] }, slot: slotOk, tr30: sideT, med30: 7 });
+ok(v.level === 'RED' && v.reasons.some(r => /CPI/.test(r.text)), 'news 20 min me = RED');
+v = L.verdict({ online: true, r30: 6, r60: 8, spread: 0.16, news: { minsTo: 45, next: [0, 'USD CPI'] }, slot: slotOk, tr30: sideT, med30: 7 });
+ok(v.level === 'GREEN' && v.score > 0, 'news 45 min me = GREEN + chetavni');
 v = L.verdict({ online: false });
 ok(v.level === 'RED' && v.score === 100, 'EA offline = RED');
+ok(['GREEN', 'RED'].includes(L.verdict({ online: true, r30: 9, tr30: L.trend(mild, 30, tn), med30: 8, news: {} }).level), 'YELLOW kabhi nahi');
+// advice
+let ad = L.advice({ level: 'GREEN' }, sideT); ok(ad.go === 'YES' && ad.win === 60 && ad.maxTP === 1, 'sideways GREEN -> 60m / 1 TP');
+ad = L.advice({ level: 'GREEN' }, upT); ok(ad.go === 'YES' && ad.win === 30 && ad.maxTP === 1, 'trend GREEN -> 30m / 1 TP');
+ad = L.advice({ level: 'RED' }, sideT); ok(ad.go === 'NO' && /AVOID/.test(ad.title), 'RED -> AVOID');
+ok(html.includes('id="anaBtn"') && html.includes("$('anaBtn').onclick = showAnalysis"), 'ANALYSIS button juda');
 
 // command
 const c = L.cmd('START', { win: 60, maxTP: 2 }, 1764080000123);
@@ -72,14 +93,14 @@ ok(enc.id === L.hex(L.sha256('SGKID:K7M3QX9PA'), 8) && enc.c.length === 2 * (tok
 ok(L.pairDecrypt('K7M3QX9PA', enc) === tok, 'sahi code se token khulta hai');
 ok(L.pairDecrypt('K7M3QX9PB', enc) === null, 'galat code se nahi khulta');
 // EA ke saath same niyam
-const eaSrc = fs.readFileSync('ea/SAMU GOLD KILLER v1.06.mq5', 'utf8');
+const eaSrc = fs.readFileSync('ea/SAMU GOLD KILLER v1.09.mq5', 'utf8');
 ok(/i < 5000; i\+\+/.test(eaSrc) && logic.includes('i < 5000; i++'), 'KDF 5000 dono me');
 ok(eaSrc.includes('"SGK1:"') && eaSrc.includes('"SGKID:"') && eaSrc.includes('code + ":" + nonce'), 'EA: SGK1 / SGKID / code:nonce');
 ok(eaSrc.includes('ABCDEFGHJKMNPQRSTUVWXYZ23456789') && logic.includes('ABCDEFGHJKMNPQRSTUVWXYZ23456789'), 'code ke akshar dono me same');
 
 // demo status = EA status keys
 const D = JSON.parse(fs.readFileSync('data/demo-status.json', 'utf8'));
-const ea = fs.readFileSync('ea/SAMU GOLD KILLER v1.06.mq5', 'utf8');
+const ea = fs.readFileSync('ea/SAMU GOLD KILLER v1.09.mq5', 'utf8');
 const miss = Object.keys(D).filter(k => !ea.includes('\\"' + k + '\\":'));
 ok(!miss.length, 'demo ke sab keys EA bhejta hai ' + miss.join(','));
 ok(D.bars.length === 120 && D.bars[0].length === 5, 'demo 120 bars');

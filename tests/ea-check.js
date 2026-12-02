@@ -1,6 +1,6 @@
 // EA file ki saadhi jaanch (MetaEditor yahan nahi): brackets, zaroori functions/inputs, version
 const fs = require('fs');
-const f = 'ea/SAMU GOLD KILLER v1.06.mq5';
+const f = 'ea/SAMU GOLD KILLER v1.09.mq5';
 const src = fs.readFileSync(f, 'utf8');
 let code = '', i = 0, n = src.length;
 while (i < n) {                                  // strings, chars, comments hatao
@@ -15,9 +15,9 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
 const st = []; const pairs = { ')': '(', ']': '[', '}': '{' }; let bad = null, line = 1;
 for (const ch of code) { if (ch === '\n') line++; if ('([{'.includes(ch)) st.push([ch, line]); else if (pairs[ch]) { const t = st.pop(); if (!t || t[0] !== pairs[ch]) { bad = line; break; } } }
 ok(!bad && st.length === 0, 'brackets barabar' + (bad ? ' (line ' + bad + ')' : st.length ? ' (khula: line ' + st[st.length - 1][1] + ')' : ''));
-ok(/#property version\s+"1\.06"/.test(src), 'property version 1.06');
-ok(src.includes('v1.06"') || src.includes('·  v1.06'), 'dashboard par v1.06');
-for (const fn of ['Banner', 'RemoteOn', 'WindowOpen', 'Arm', 'Disarm', 'SaveArm', 'LoadArm', 'UpdateCalm', 'GhReq', 'PollControl', 'HandleCmd', 'PushStatus', 'BuildStatus', 'DeepCount', 'Base64', 'JStr', 'JEsc', 'InitToken', 'MakePairCode', 'ResetToken', 'PairDecrypt', 'PollPair', 'Sha', 'Unhex', 'HexOf'])
+ok(/#property version\s+"1\.09"/.test(src), 'property version 1.09');
+ok(src.includes('·  v1.09') && src.includes('\\"ea\\":\\"1.09\\"'), 'dashboard + status par v1.09');
+for (const fn of ['Banner', 'CountTP', 'RemoteOn', 'WindowOpen', 'Arm', 'Disarm', 'SaveArm', 'LoadArm', 'UpdateCalm', 'GhReq', 'PollControl', 'HandleCmd', 'PushStatus', 'BuildStatus', 'DeepCount', 'Base64', 'JStr', 'JEsc', 'InitToken', 'MakePairCode', 'ResetToken', 'PairDecrypt', 'PollPair', 'Sha', 'Unhex', 'HexOf'])
   ok(new RegExp('\\b(void|bool|int|string|double)\\s+' + fn + '\\s*\\(').test(code), 'function ' + fn);
 const defs = {}; for (const m of code.matchAll(/\b(?:void|bool|int|string|double|long)\s+([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{/g)) defs[m[1]] = (defs[m[1]] || 0) + 1;
 ok(Object.values(defs).every(v => v === 1), 'koi function do baar nahi' + JSON.stringify(Object.entries(defs).filter(([, v]) => v > 1)));
@@ -33,7 +33,10 @@ for (const k of ['ea', 't', 'acc', 'bid', 'sp', 'bal', 'eq', 'fl', 'tp', 'mode',
   ok(src.includes('\\"' + k + '\\":'), 'status key ' + k);
 for (const c of ['START', 'STOP', 'CLOSE_BUY', 'CLOSE_SELL', 'CLOSE_ALL']) ok(src.includes('cmd == "' + c + '"'), 'command ' + c);
 ok(!/k8l", "k8v"/.test(src), 'naya 9va DETAILS row delete nahi hota');
-ok(/TP .*armTP\+\+/s.test(src.slice(src.indexOf('void HandleSide'), src.indexOf('int DeepCount'))), 'TP par armTP++');
+const hs = src.slice(src.indexOf('void HandleSide'), src.indexOf('int DeepCount'));
+ok(/"TP \$[\s\S]*?CountTP\(\)/.test(hs) && /DEEP TP[\s\S]*?CountTP\(\)/.test(hs), 'TP / DEEP TP par CountTP');
+const ct = src.slice(src.indexOf('void CountTP'), src.indexOf('void Disarm'));
+ok(ct.includes('armTP++') && /armTP >= armMaxTP[\s\S]*Disarm\(/.test(ct), 'TP poore -> turant Disarm (v1.09)');
 ok(src.includes('!WindowOpen() && s.profit >= EndCloseUSD'), 'window ke baad profit close');
 ok(src.includes('calmBlock'), 'nayi basket par shaant check');
 ok(/Authorization: Bearer " \+ ghTok/.test(src) && !/Bearer " \+ GitHubToken/.test(src), 'requests ghTok se (file / input)');
