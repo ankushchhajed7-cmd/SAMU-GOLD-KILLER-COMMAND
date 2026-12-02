@@ -1,11 +1,12 @@
 # STATE — SAMU GOLD KILLER COMMAND
 
 ## Abhi
-**v1.4.1**, 2 Dec 2026 — START ON ke neeche ghoomti NEWS patti; ring + banner thode chhote.
+**v1.4.2**, 2 Dec 2026 — EA v1.13: START band ke baad BUY+SELL kul $5 profit par sab band; SAFE EXIT seema $8 / 5 min, $12 / 15 min.
 
 ## Version history
 | Version | Date | Kya |
 |---|---|---|
+| v1.4.2 | 2 Dec 2026 | Owner: "seema $8 / $12; exit kul profit par, $1 bahut kam, $5 tak theek". **EA v1.13**: SafeMove5 6→8, SafeTrend15 8→12 (3.5 din: $6/$8 par ~49% START jaldi katte, $8/$12 ~34%). EndCloseUSD 1→5. Ek side akele band hona hata; `NetClose` BUY+SELL kul profit ≥ $5 → sab band (ek hi side khuli ho to wahi), loss me nahi. App texts $1 → $5 (SAFE EXIT msg `st.endClose` se). |
 | v1.4.1 | 2 Dec 2026 | Owner: "START ON ke neeche chhoti ghoomne wali patti jisme news ka samay dikhe; ring aur START ON thoda chhota". **NEWS patti** (`L.newsTicker`, `renderTicker`): agle 24 ghante ki badi USD news + 30 min pehle aayi, "15:50 IST · ADP · 20 min me"; 30 min ke andar laal "START band", 2 ghante ke andar peela; koi nahi to "✓ Agle 24 ghante koi badi USD news nahi". Text badle tabhi dobara banti (animation nahi tootta). Ring 320 → 270px, banner padding / font chhote. Demo me armT0 bhi shift. |
 | v1.4.0 | 2 Dec 2026 | Owner: "2 trade chhote profit me kat gaye — har START ka hisaab chahiye: kab liya, kis price / balance par, band kya hua, jaldi kyun" (pehle 10, phir 3). **EA v1.12**: START par samay / gold price / balance; band par samay / price / balance / nateeja (sirf is EA ke deal, `CycPL`) / kyun (Disarm ki wajah: TP poore / window khatam / SAFE EXIT + wajah / STOP / CLOSE ALL) / trade kaise band / max level / sabse bura floating. status.json `cyc` (pichhle 3) + `cycNow`; file `SGK_cyc_<magic>.txt` (Common). Per-side close text "Window ke baad" → "START band ke baad profit". **App**: TRADES tab "Pichhle 3 START ka hisaab" cards (`L.cycView`), jaldi band = peela. Aaj ke 2 START (08:50 +$8.54, 09:29 +$5.72) SAFE EXIT (15 min $8.1 / 5 min $6.1) se 10 / 3 min me band hue — aaj gold 30 min me $14–20 hil raha, $6 / $8 seema tight. |
 | v1.3.1 | 2 Dec 2026 | Owner: "high news time me START dabaya to bhi trade nahi — 30 min pehle aur 30 min baad". Jaanch: v1.07 (StartOverride) se START par news ki rok hat gayi thi → news me START = trade lagta tha. **EA v1.11**: news ±30 min me app / chart START mana ("Ignored: NEWS TIME"), START chalu ho tab bhi naya pending nahi (`newsStop = newsBlock`), banner "NEWS TIME" laal, SafeNewsMin 15 → 30. StartOverride ab sirf Shaant check hatata hai. **App**: `L.newsLock` — news ±30 min me START dabane par "NEWS TIME — trade nahi", command nahi jaata. |
@@ -21,7 +22,7 @@
 2. GitHub → Settings → Developer settings → Fine-grained token → sirf is repo → Contents: Read and write. Expiry 90 din.
 3. App → SETTINGS → token + PIN save → "Connection jaancho".
 4. VPS MT5 → Tools → Options → Expert Advisors → Allow WebRequest → `https://api.github.com`.
-5. `SAMU GOLD KILLER v1.12` (VPS Helper se aata hai) → XAUUSDm chart → `ControlMode = APP`, `GitHubToken` khaali.
+5. `SAMU GOLD KILLER v1.13` (VPS Helper se aata hai) → XAUUSDm chart → `ControlMode = APP`, `GitHubToken` khaali.
 6. Dashboard ka JODO CODE → app Settings → "EA jodo".
 7. App me hara "EA LIVE" dikhe → START.
 
@@ -33,7 +34,7 @@
 - Repo public hai: live branch me equity / basket dikh sakta hai (account no. sirf aakhri 4 ank). Chhupana ho to live data alag private repo me (app + EA me repo badal sakte hain).
 
 ## Baaki
-- EA v1.12 samusignal/vps-ea me (VPS Helper copy + compile). Chart par v1.11 hata ke v1.12 lagana manual (token SGK_tok file me hai, JODO CODE dobara nahi chahiye). Demo 1546 par test.
+- EA v1.13 samusignal/vps-ea me (VPS Helper copy + compile). Chart par v1.12 hata ke v1.13 lagana manual (token SGK_tok file me hai, JODO CODE dobara nahi chahiye). Demo 1546 par test.
 - Naye GREEN/RED ki seema 3.5 din ke data par hai — 1–2 hafte ke live START (control.json me verdict/score) se dobara jaanchna.
 - MetaEditor me compile check (yahan compile nahi hota; tests/ea-check.js saadhi jaanch karta hai).
 - Tester me APP mode = Session1/Session2 shuru par khud START (Lab jaisa).

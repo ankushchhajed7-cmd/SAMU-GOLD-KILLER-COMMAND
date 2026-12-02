@@ -268,7 +268,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
         <button class="btn" id="cSell">CLOSE SELL<i class="hold"></i></button>
         <button class="btn kill" id="cAll">CLOSE ALL — daba ke rakho<i class="hold"></i></button>
       </div>
-      <p class="hint">PROFIT ME BAND KARO = nayi basket band, BUY + SELL ka kul profit $1+ hote hi sab band (loss me nahi). Khatra (news 30 min / tez move / L6) aaye to EA ye khud karta hai (SAFE EXIT). News ke 30 min pehle / baad START nahi hota. CLOSE button 1.5 second daba ke rakhne par chalte hain.</p>
+      <p class="hint">PROFIT ME BAND KARO = nayi basket band, BUY + SELL ka kul profit $5+ hote hi sab band (loss me nahi). Khatra (news 30 min / 5 min $8 / 15 min $12 / L6) aaye to EA ye khud karta hai (SAFE EXIT). News ke 30 min pehle / baad START nahi hota. CLOSE button 1.5 second daba ke rakhne par chalte hain.</p>
     </div>
 
     <div class="sec">
@@ -347,7 +347,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
       <div class="panel prose">
         <p>Har side (BUY aur SELL) ki alag basket. BUY STOP market se $0.80 upar lagta hai aur girte gold ke saath neeche khiskta hai. Gold $0.80 palte to trade lagta hai.</p>
         <p>Agla level pichhle trade se kam se kam $0.80 door. Lot 0.01 × 1.3 har level. Side ka profit $30 hote hi us side ke sab trade band.</p>
-        <p>App mode: START dabane par window (30/60/90 min) khulti hai. Window me hi nayi basket khulti hai, max 2 TP ke baad band. Window khatam hone par jo basket $1+ profit me ho wo turant band; loss wali basket chalti rehti hai aur $1+ profit aate hi band.</p>
+        <p>App mode: START dabane par window (30/60/90 min) khulti hai. Window me hi nayi basket khulti hai, max 2 TP ke baad band. Window khatam / TP poore / SAFE EXIT ke baad BUY + SELL ka kul profit $5+ hote hi sab band; loss me kabhi nahi, kul $5 aane tak basket chalti rehti hai.</p>
         <p>Shaant market check: pichhle 30 min me gold $5 se zyada hila ho to EA nayi basket nahi kholta.</p>
         <p>Deep bounce: basket 8 level par pahunche to naye chhote level band; 0.20 lot ke max 2 bounce trade, side ka profit $15 par band, $4000 loss par band.</p>
         <p class="muted">News: high-impact USD news se 30 min pehle aur 30 min baad nayi basket nahi.</p>
@@ -415,7 +415,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
           <li>GitHub → Settings → Developer settings → Fine-grained token → sirf <code>SAMU-GOLD-KILLER-COMMAND</code> repo → Contents: Read and write.</li>
           <li>Wahi token yahan PIN ke saath save karo.</li>
           <li>VPS par MT5 → Tools → Options → Expert Advisors → "Allow WebRequest" me <code>https://api.github.com</code> jodo.</li>
-          <li>EA <code>SAMU GOLD KILLER v1.12</code> chart par lagao, <code>ControlMode</code> = APP, token khaali. Dashboard par JODO CODE aayega.</li>
+          <li>EA <code>SAMU GOLD KILLER v1.13</code> chart par lagao, <code>ControlMode</code> = APP, token khaali. Dashboard par JODO CODE aayega.</li>
           <li>Upar "EA jodo" me wo code likho → EA jodo.</li>
           <li>Status upar hara "EA LIVE" dikhe to sab theek.</li>
         </ol>
@@ -673,7 +673,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.4.1';
+var APP_VERSION = '1.4.2';
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -979,7 +979,7 @@ function render() {
   if (!S.ok && S.err) { $('liveTxt').textContent = 'GitHub se nahi juda'; $('liveSub').textContent = S.err; }
   else if (on) { $('liveTxt').innerHTML = '<span class="g">EA LIVE</span> · ' + esc(st.sym || '') + ' · ' + esc(st.acc || ''); $('liveSub').textContent = 'v' + (st.ea || '?') + ' · ' + (now - st.t) + ' sec pehle · ' + (token ? 'buttons chalu' : 'sirf dekhna'); }
   else if (st) { $('liveTxt').innerHTML = '<span class="r blink">EA OFFLINE</span>'; $('liveSub').textContent = 'Aakhri khabar ' + Math.round((now - st.t) / 60) + ' min pehle — VPS / MT5 dekho'; }
-  else { $('liveTxt').textContent = 'EA ka status nahi mila'; $('liveSub').textContent = token ? 'EA v1.12 lagao → Settings → EA jodo' : 'Settings me token daalo'; }
+  else { $('liveTxt').textContent = 'EA ka status nahi mila'; $('liveSub').textContent = token ? 'EA v1.13 lagao → Settings → EA jodo' : 'Settings me token daalo'; }
   if (st && !on) alertOnce('off', 'EA OFFLINE', 'VPS / MT5 dekho', 330); else clearAlert('off');
 
   // analysis inputs
@@ -1002,7 +1002,7 @@ function render() {
   if (!on) vd.className = 'v muted';
   var fl2 = st ? ((st.buy && st.buy.pl) || 0) + ((st.sell && st.sell.pl) || 0) : 0;
   $('verdictMsg').textContent = !on ? 'EA ka live data nahi'
-    : rg.mode === 'safe' ? (st.safe.why + ' · kul $1+ profit par sab band · abhi ' + L.money(fl2, true))
+    : rg.mode === 'safe' ? (st.safe.why + ' · kul $' + (st.endClose !== undefined ? +st.endClose : 5) + '+ profit par sab band · abhi ' + L.money(fl2, true))
     : rg.mode === 'armed' ? 'START chalu · cycle sahi chal raha · market abhi ' + v.level + ' · risk ' + v.score + '/100'
     : v.msg + ' · risk ' + v.score + '/100';
   if (rg.mode === 'safe') alertOnce('safe' + (st.safe.t || ''), 'SAFE EXIT: ' + st.safe.why, 'Nayi basket band · profit par sab band', 520); else clearAlert('safe' + (st && st.safe ? st.safe.t : ''));
@@ -1033,7 +1033,7 @@ function render() {
     bt = st.banner && st.banner.t || 'STATUS'; bm = st.banner && st.banner.m || ''; var k = st.banner && st.banner.k || 'a';
     bc = k === 'g' ? 'bn-g' : k === 'r' ? 'bn-r' : 'bn-a'; blink = k === 'r';
     if (!on) { bt = 'OFFLINE'; bm = 'EA ka status ' + Math.round((now - st.t) / 60) + ' min se nahi aaya. VPS, MT5 aur WebRequest dekho.'; bc = 'bn-r'; blink = true; }
-  } else if (token || localStorage.getItem('sgkc_tok')) { bt = 'INTEZAAR'; bm = 'EA v1.12 chart par lagao, dashboard ka JODO CODE Settings → EA jodo me likho.'; }
+  } else if (token || localStorage.getItem('sgkc_tok')) { bt = 'INTEZAAR'; bm = 'EA v1.13 chart par lagao, dashboard ka JODO CODE Settings → EA jodo me likho.'; }
   var ban = $('banner'); ban.className = 'banner ' + bc + (blink ? ' glow' : '');
   $('banT').textContent = bt; $('banT').className = blink ? 'blink' : ''; $('banM').textContent = bm;
   renderTicker(now);
