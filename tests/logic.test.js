@@ -81,6 +81,9 @@ const nT = 1800000000;
 const tk = L.newsTicker([[nT + 7200, 'USD CPI m/m'], [nT + 1200, 'USD NFP'], [nT - 600, 'USD Old'], [nT - 7200, 'USD Gaya'], [nT + 90000, 'USD Kal']], nT);
 ok(tk.length === 3 && tk[0].name === 'Old' && tk[1].name === 'NFP' && tk[2].name === 'CPI m/m', 'patti: abhi aayi + agle 24 ghante, samay se');
 ok(tk[1].hot && tk[1].left === '20 min me' && !tk[2].hot && tk[2].left === '2 ghante 0 min me' && tk[2].soon, 'patti: 30 min = laal, 2 ghante = peela');
+const tk2 = L.newsTicker([[nT + 3000, 'USD A'], [nT + 3900, 'USD B']], nT);
+ok(tk2[0].warn && !tk2[0].hot && !tk2[1].warn && tk2[1].soon, 'patti: 1 ghanta pehle se laal chetavni (50 min = warn, 65 min = peela)');
+ok(/\$\('tick'\)\.classList\.toggle\('warn', warn\)/.test(html) && /\.tick\.warn\{background:#3a0707/.test(html), 'poori patti gehri laal (warn)');
 ok(html.includes('id="tickRl"') && /renderTicker\(now\)/.test(html), 'START ON ke neeche news patti');
 // START ka hisaab (v1.4.0)
 const cS = 1800000000;

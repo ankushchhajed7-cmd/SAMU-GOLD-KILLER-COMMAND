@@ -1,11 +1,12 @@
 # STATE — SAMU GOLD KILLER COMMAND
 
 ## Abhi
-**v1.4.2**, 2 Dec 2026 — EA v1.13: START band ke baad BUY+SELL kul $5 profit par sab band; SAFE EXIT seema $8 / 5 min, $12 / 15 min.
+**v1.4.3**, 2 Dec 2026 — news se 1 ghanta pehle NEWS patti gehri laal chetavni.
 
 ## Version history
 | Version | Date | Kya |
 |---|---|---|
+| v1.4.3 | 2 Dec 2026 | Owner: "news ke 1 ghante pehle patti dark red me warning de". News 60 min ke andar (ya abhi aayi) → poori patti gehri laal (#3a0707, laal border + glow), "⚠ NEWS" label blink, item "⚠️ … · DHYAN"; 30 min ke andar chamkila laal "START band"; 1–2 ghante peela. `L.newsTicker` me `warn`. |
 | v1.4.2 | 2 Dec 2026 | Owner: "seema $8 / $12; exit kul profit par, $1 bahut kam, $5 tak theek". **EA v1.13**: SafeMove5 6→8, SafeTrend15 8→12 (3.5 din: $6/$8 par ~49% START jaldi katte, $8/$12 ~34%). EndCloseUSD 1→5. Ek side akele band hona hata; `NetClose` BUY+SELL kul profit ≥ $5 → sab band (ek hi side khuli ho to wahi), loss me nahi. App texts $1 → $5 (SAFE EXIT msg `st.endClose` se). |
 | v1.4.1 | 2 Dec 2026 | Owner: "START ON ke neeche chhoti ghoomne wali patti jisme news ka samay dikhe; ring aur START ON thoda chhota". **NEWS patti** (`L.newsTicker`, `renderTicker`): agle 24 ghante ki badi USD news + 30 min pehle aayi, "15:50 IST · ADP · 20 min me"; 30 min ke andar laal "START band", 2 ghante ke andar peela; koi nahi to "✓ Agle 24 ghante koi badi USD news nahi". Text badle tabhi dobara banti (animation nahi tootta). Ring 320 → 270px, banner padding / font chhote. Demo me armT0 bhi shift. |
 | v1.4.0 | 2 Dec 2026 | Owner: "2 trade chhote profit me kat gaye — har START ka hisaab chahiye: kab liya, kis price / balance par, band kya hua, jaldi kyun" (pehle 10, phir 3). **EA v1.12**: START par samay / gold price / balance; band par samay / price / balance / nateeja (sirf is EA ke deal, `CycPL`) / kyun (Disarm ki wajah: TP poore / window khatam / SAFE EXIT + wajah / STOP / CLOSE ALL) / trade kaise band / max level / sabse bura floating. status.json `cyc` (pichhle 3) + `cycNow`; file `SGK_cyc_<magic>.txt` (Common). Per-side close text "Window ke baad" → "START band ke baad profit". **App**: TRADES tab "Pichhle 3 START ka hisaab" cards (`L.cycView`), jaldi band = peela. Aaj ke 2 START (08:50 +$8.54, 09:29 +$5.72) SAFE EXIT (15 min $8.1 / 5 min $6.1) se 10 / 3 min me band hue — aaj gold 30 min me $14–20 hil raha, $6 / $8 seema tight. |
