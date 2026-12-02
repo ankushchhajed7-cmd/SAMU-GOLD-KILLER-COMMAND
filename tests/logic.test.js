@@ -120,14 +120,14 @@ ok(enc.id === L.hex(L.sha256('SGKID:K7M3QX9PA'), 8) && enc.c.length === 2 * (tok
 ok(L.pairDecrypt('K7M3QX9PA', enc) === tok, 'sahi code se token khulta hai');
 ok(L.pairDecrypt('K7M3QX9PB', enc) === null, 'galat code se nahi khulta');
 // EA ke saath same niyam
-const eaSrc = fs.readFileSync('ea/SAMU GOLD KILLER v1.12.mq5', 'utf8');
+const eaSrc = fs.readFileSync('ea/SAMU GOLD KILLER v1.13.mq5', 'utf8');
 ok(/i < 5000; i\+\+/.test(eaSrc) && logic.includes('i < 5000; i++'), 'KDF 5000 dono me');
 ok(eaSrc.includes('"SGK1:"') && eaSrc.includes('"SGKID:"') && eaSrc.includes('code + ":" + nonce'), 'EA: SGK1 / SGKID / code:nonce');
 ok(eaSrc.includes('ABCDEFGHJKMNPQRSTUVWXYZ23456789') && logic.includes('ABCDEFGHJKMNPQRSTUVWXYZ23456789'), 'code ke akshar dono me same');
 
 // demo status = EA status keys
 const D = JSON.parse(fs.readFileSync('data/demo-status.json', 'utf8'));
-const ea = fs.readFileSync('ea/SAMU GOLD KILLER v1.12.mq5', 'utf8');
+const ea = fs.readFileSync('ea/SAMU GOLD KILLER v1.13.mq5', 'utf8');
 const miss = Object.keys(D).filter(k => !ea.includes('\\"' + k + '\\":'));
 ok(!miss.length, 'demo ke sab keys EA bhejta hai ' + miss.join(','));
 ok(D.bars.length === 120 && D.bars[0].length === 5, 'demo 120 bars');

@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//|                                   SAMU GOLD KILLER v1.12.mq5       |
+//|                                   SAMU GOLD KILLER v1.13.mq5       |
 //|                                   Ankush New Vision                |
 //|                                                                    |
 //|  "GOLD KILLER V10" (MT4, InstaForex 72929366, magic 666888) ka     |
@@ -35,6 +35,14 @@
 //|  XAUUSDm (3 digit) / XAUUSD (2 digit) dono par same chalega.       |
 //|                                                                    |
 //|  CHANGELOG                                                         |
+//|  v1.13 (02-Dec-2026) KUL $5 PROFIT PAR EXIT + SEEMA $8 / $12:       |
+//|   - START band (SAFE EXIT / window / TP poore / STOP) ke baad ab    |
+//|     koi side akele band NAHI hoti. BUY + SELL ka KUL profit >=     |
+//|     EndCloseUSD ($5, 1-5 rakh sakte ho) -> sab band. Loss me nahi. |
+//|     (v1.12: jeet wali side $1 par turant band, haar wali akeli     |
+//|     -$29 tak gayi.)                                                |
+//|   - SAFE EXIT seema: 5 min $6 -> $8, 15 min $8 -> $12 (3.5 din:    |
+//|     $6/$8 par ~49% START jaldi katte, $8/$12 par ~34%).            |
 //|  v1.12 (02-Dec-2026) HAR START KA HISAAB (pichhle 3):              |
 //|   - START par: samay, gold price, balance. Band (START khatam + sab|
 //|     trade band) par: samay, balance, nateeja (sirf is EA ke deal), |
@@ -142,7 +150,7 @@
 //|  v1.00 (18-Nov-2026) Pehla build.                                  |
 //+------------------------------------------------------------------+
 #property copyright "Ankush New Vision"
-#property version   "1.12"
+#property version   "1.13"
 
 #include <Trade\Trade.mqh>
 
@@ -201,11 +209,11 @@ input int    StatusSec          = 30;            // Kitne sec me status bhejo
 input int    CmdExpiryMin       = 10;            // Isse purana command ignore (min)
 input int    DefaultWindowMin   = 60;            // Chart START button: window (min)
 input int    DefaultMaxTP       = 2;             // Chart START button: max TP
-input double EndCloseUSD        = 1.0;           // Window ke baad basket profit >= ye ($) -> band (-1 = off)
-input bool   UseSafeExit        = true;          // v1.10: START ke beech khatra -> START band, profit ($1+) par sab band
+input double EndCloseUSD        = 5.0;           // v1.13: START band ke baad BUY+SELL ka KUL profit >= ye ($) -> sab band (1-5, -1 = off)
+input bool   UseSafeExit        = true;          // v1.10: START ke beech khatra -> START band, profit (EndCloseUSD $5+) par sab band
 input int    SafeNewsMin        = 30;            // v1.11: badi news itne min me (ya abhi aayi) -> SAFE EXIT (0 = off)
-input double SafeMove5          = 6.0;           // v1.10: 5 min ka range >= ye ($) -> SAFE EXIT (0 = off)
-input double SafeTrend15        = 8.0;           // v1.10: 15 min me ek disha >= ye ($) -> SAFE EXIT (0 = off)
+input double SafeMove5          = 8.0;           // v1.13: 5 min ka range >= ye ($) -> SAFE EXIT (0 = off)
+input double SafeTrend15        = 12.0;          // v1.13: 15 min me ek disha >= ye ($) -> SAFE EXIT (0 = off)
 input int    SafeLevel          = 6;             // v1.10: kisi side ka level >= ye -> SAFE EXIT (0 = off)
 input bool   StartOverride      = true;          // v1.07/v1.11: START = shaant check rok nahi. News time me trade KABHI nahi (v1.11)
 
@@ -731,12 +739,7 @@ void HandleSide(int side)
       CloseSide(side, StringFormat("MaxLoss $%.2f (%d trades)", s.profit, s.count));
       return;
    }
-   // v1.05: window ke baad (ya STOP ke baad) basket thoda bhi profit me -> band
-   if(ControlMode == CTRL_APP && EndCloseUSD >= 0 && s.count > 0 && !WindowOpen() && s.profit >= EndCloseUSD)
-   {
-      CloseSide(side, StringFormat("START band ke baad profit $%.2f (%d trades)", s.profit, s.count));
-      return;
-   }
+   // v1.13: START band ke baad ek side akele band nahi - NetClose() BUY + SELL ka kul profit dekhta hai
 
    // 2) naya pending band: side off / PAUSE / news / max levels / samay / shaant check
    bool force     = StartForce();                                                   // v1.07: START = tumhara faisla
@@ -1121,7 +1124,7 @@ void Panel()
    int rx = W - m;
    Lbl("clk", rx, y + PX(0.6), StringFormat("%02d:%02d", it.hour, it.min), F_SERIF, FS(4.4), C_CREAM, 1);
    Lbl("day", rx, y + PX(6.4), Spaced("IST · " + days[it.day_of_week] + " " + IntegerToString(it.day) + " " + mons[it.mon - 1]), F_B, FS(1.5), C_GOLD, 1);
-   Lbl("srv", rx, y + PX(8.6), "Server " + TimeToString(TimeTradeServer(), TIME_MINUTES) + "  ·  v1.12", F_B, FS(1.5), C_MUTED, 1);
+   Lbl("srv", rx, y + PX(8.6), "Server " + TimeToString(TimeTradeServer(), TIME_MINUTES) + "  ·  v1.13", F_B, FS(1.5), C_MUTED, 1);
    y += PX(11.6);
    Rect("hr1", m, y, CW, 1, C_LINE, C_LINE);
    y += PX(1.0);
@@ -1326,7 +1329,7 @@ void Banner(SideInfo &b, SideInfo &s, string &t, string &m, int &k)
          else if(CalmRangeUSD > 0 && !calmOk && open == 0)   { t = "RUKA"; m = StringFormat("START chalu, market tez: %d min range $%.1f > $%.1f", CalmMinutes, calmRange, CalmRangeUSD); k = 1; }
          else                                                { t = "START ON"; m = StringFormat("Window %s IST tak  ·  TP %d/%d  ·  basket TP $%.0f", GmtHM(armEnd), armTP, armMaxTP, BasketTP_USD); k = 0; }
       }
-      else if(open > 0)            { t = "STANDBY"; m = StringFormat("Nayi basket band  ·  khuli basket $%.0f+ profit par band", MathMax(0.0, EndCloseUSD)); k = 1; }
+      else if(open > 0)            { t = "STANDBY"; m = StringFormat("Nayi basket band  ·  BUY+SELL kul $%.0f+ profit par sab band", MathMax(0.0, EndCloseUSD)); k = 1; }
       else                         { t = "STANDBY"; m = "App ya chart se START dabao"; k = 1; }
    }
    else if(!inTime && nightOff && open == 0 && UseTradeTime)
@@ -1541,15 +1544,18 @@ void NetClose()
 {
    if(ControlMode != CTRL_APP || EndCloseUSD < 0 || WindowOpen()) return;
    SideInfo b, s; Collect(0, b); Collect(1, s);
-   if(b.count > 0 && s.count > 0 && b.profit + s.profit >= EndCloseUSD)
+   if(b.count + s.count == 0) return;
+   double tot = (b.count > 0 ? b.profit : 0) + (s.count > 0 ? s.profit : 0);
+   if(tot >= EndCloseUSD)                                 // v1.13: kul (ek hi side khuli ho to wahi)
    {
-      string why = StringFormat("Kul profit $%.2f (BUY %d + SELL %d)%s", b.profit + s.profit, b.count, s.count, safeOn ? " - SAFE EXIT" : "");
-      CloseSide(0, why); CloseSide(1, why);
+      string why = StringFormat("Kul profit $%.2f (BUY %d + SELL %d)%s", tot, b.count, s.count, safeOn ? " - SAFE EXIT" : "");
+      if(b.count > 0) CloseSide(0, why);
+      if(s.count > 0) CloseSide(1, why);
    }
 }
 
 // v1.09: is START ka TP gino; max TP poore -> START turant band (window ka intezaar nahi).
-// Band hote hi WindowOpen() = false -> doosri side ki khuli basket EndCloseUSD ($1+) par band, nayi basket nahi.
+// Band hote hi WindowOpen() = false -> khuli basket kul EndCloseUSD ($5) profit par band, nayi basket nahi.
 void CountTP()
 {
    if(ControlMode != CTRL_APP || !armed) return;
@@ -1739,7 +1745,7 @@ void HandleCmd(string js)
          }
       }
    }
-   else if(cmd == "STOP")       { Disarm("App STOP"); res = "OK · nayi basket band, kul $1+ profit par sab band"; }
+   else if(cmd == "STOP")       { Disarm("App STOP"); res = StringFormat("OK · nayi basket band, kul $%.0f+ profit par sab band", MathMax(0.0, EndCloseUSD)); }
    else if(cmd == "CLOSE_BUY")  { CloseSide(0, "App CLOSE BUY"); res = "OK · BUY band"; }
    else if(cmd == "CLOSE_SELL") { CloseSide(1, "App CLOSE SELL"); res = "OK · SELL band"; }
    else if(cmd == "CLOSE_ALL")  { Disarm("App CLOSE ALL"); CloseSide(0, "App CLOSE ALL"); CloseSide(1, "App CLOSE ALL"); res = "OK · sab band, START band"; }
@@ -1792,7 +1798,7 @@ string BuildStatus()
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double flt = b.profit + s.profit;
 
-   string j = "{\"v\":1,\"ea\":\"1.12\",\"t\":" + IntegerToString(now);
+   string j = "{\"v\":1,\"ea\":\"1.13\",\"t\":" + IntegerToString(now);
    j += ",\"acc\":\"" + acc + "\",\"srv\":\"" + JEsc(AccountInfoString(ACCOUNT_SERVER)) + "\",\"sym\":\"" + _Symbol + "\"";
    j += ",\"bid\":" + JD(bid, _Digits) + ",\"ask\":" + JD(ask, _Digits) + ",\"sp\":" + JD(ask - bid);
    j += ",\"bal\":" + JD(AccountInfoDouble(ACCOUNT_BALANCE)) + ",\"eq\":" + JD(AccountInfoDouble(ACCOUNT_EQUITY)) + ",\"fl\":" + JD(flt) + ",\"tp\":" + JD(BasketTP_USD);
