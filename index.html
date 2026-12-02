@@ -62,16 +62,23 @@ body.blinkon .glow{animation:glow 1.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){body.blinkon .blink,body.blinkon .glow,.dot.on{animation:none}.blink{text-decoration:underline}}
 
 /* banner */
-.banner{margin:12px 0 0;border-radius:var(--r2);padding:12px 14px;display:flex;gap:12px;align-items:center;border:1px solid}
-.banner b{font:800 16px/1.1 var(--sans);letter-spacing:.12em;white-space:nowrap}
-.banner span{font-size:14px;line-height:1.35}
+.banner{margin:10px 0 0;border-radius:var(--r2);padding:8px 12px;display:flex;gap:10px;align-items:center;border:1px solid}
+.banner b{font:800 13px/1.1 var(--sans);letter-spacing:.1em;white-space:nowrap}
+.banner span{font-size:12.5px;line-height:1.3}
+.tick{margin:6px 0 0;height:26px;border-radius:13px;border:1px solid var(--line2);background:#0d0a05;overflow:hidden;position:relative;display:flex;align-items:center}
+.tick .lb{flex:none;height:100%;display:flex;align-items:center;padding:0 9px;font:800 10px var(--sans);letter-spacing:.12em;color:#1c1205;background:linear-gradient(180deg,var(--gold-hi),var(--gold));z-index:1}
+.tick .vw{flex:1;overflow:hidden;height:100%;position:relative}
+.tick .rl{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;white-space:nowrap;font-size:12.5px;color:var(--cream);will-change:transform;animation:tickmv var(--dur,30s) linear infinite}
+.tick .rl i{font-style:normal;padding:0 18px 0 0} .tick .rl i.hot{color:var(--red);font-weight:700} .tick .rl i.soon{color:var(--amber)}
+@keyframes tickmv{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.tick .rl{animation-duration:calc(var(--dur,30s)*2)}}
 .bn-g{background:var(--green-bg);border-color:#1b7a52;color:var(--green)}
 .bn-a{background:var(--amber-bg);border-color:#7a5716;color:var(--amber)}
 .bn-r{background:var(--red-bg);border-color:#8a2424;color:var(--red)}
 .banner span{color:var(--cream)}
 
 /* vault hero */
-.vault{position:relative;margin:18px auto 4px;width:min(320px,86vw);aspect-ratio:1}
+.vault{position:relative;margin:12px auto 2px;width:min(270px,72vw);aspect-ratio:1}
 .vault svg{position:absolute;inset:0;width:100%;height:100%}
 .vault .core{position:absolute;inset:17%;border-radius:50%;display:grid;place-items:center;text-align:center;
   background:radial-gradient(circle at 35% 28%, #fff3c4 0%, #e8c46a 22%, #b8892f 58%, #6d4e18 100%);
@@ -79,10 +86,10 @@ body.blinkon .glow{animation:glow 1.4s ease-in-out infinite}
   color:#1c1205;transition:transform .12s}
 .vault .core:active{transform:scale(.97)}
 .vault .core[disabled]{filter:grayscale(.85) brightness(.6);cursor:not-allowed}
-.core .big{font:800 clamp(30px,10vw,42px)/1 var(--serif);letter-spacing:.08em;text-shadow:0 1px 0 rgba(255,255,255,.4)}
-.core .sub{font:700 11px/1.3 var(--sans);letter-spacing:.24em;margin-top:6px}
+.core .big{font:800 clamp(26px,8.5vw,36px)/1 var(--serif);letter-spacing:.08em;text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.core .sub{font:700 10px/1.3 var(--sans);letter-spacing:.2em;margin-top:5px}
 .core.armed{background:radial-gradient(circle at 35% 28%, #c9ffe6 0%, #45e3a0 30%, #128a59 70%, #064a2f 100%)}
-.core.armed .big{font-size:clamp(28px,9vw,38px)}
+.core.armed .big{font-size:clamp(24px,7.6vw,32px)}
 .core.safe{background:radial-gradient(circle at 35% 28%, #ffd6d6 0%, #ff6b6b 30%, #a11d1d 70%, #4a0909 100%)}
 .core.safe .big{font-size:clamp(22px,7vw,30px)}
 .anstep{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
@@ -213,6 +220,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
   <!-- COMMAND -->
   <section class="pg on" id="pg-cmd">
     <div class="banner bn-a" id="banner"><b id="banT">SETUP</b><span id="banM">Pehle Settings me GitHub token jodo.</span></div>
+    <div class="tick" aria-label="Agli news"><span class="lb">NEWS</span><div class="vw"><div class="rl" id="tickRl"><i>News list aa rahi hai…</i></div></div></div>
 
     <div class="vault">
       <svg viewBox="0 0 320 320" aria-hidden="true">
@@ -561,6 +569,18 @@ var SGK = (function () {
     if (safe) return { mode: 'safe', f: 1, col: 'RED', why: st.safe.why || '' };
     return { mode: 'idle', f: Math.max(0.04, 1 - v.score / 100), col: v.level };
   };
+  // v1.4.1: news patti — agle 24 ghante ki badi USD news (+ abhi 30 min me aayi). hot = 30 min ke andar (START band), soon = 2 ghante
+  L.newsTicker = function (list, now) {
+    var out = [];
+    (list || []).forEach(function (n) {
+      var m = Math.round((n[0] - now) / 60);
+      if (m < -30 || m > 1440) return;
+      var left = m < 0 ? 'abhi aayi (' + (-m) + ' min pehle)' : m < 60 ? m + ' min me' : Math.floor(m / 60) + ' ghante ' + (m % 60) + ' min me';
+      out.push({ t: n[0], name: String(n[1] || '').replace(/^USD\s+/, ''), at: L.hm(L.istMin(n[0])), left: left, hot: m <= 30, soon: m > 30 && m <= 120 });
+    });
+    out.sort(function (a, b) { return a.t - b.t; });
+    return out;
+  };
   // v1.4.0: ek START (cycle) ka hisaab -> dikhane layak lines. c: EA ka cyc record (ya cycNow + live)
   L.cycView = function (c, now) {
     var ist = function (g) { return g ? L.hm(L.istMin(g)) : '—'; };
@@ -653,7 +673,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.4.0';
+var APP_VERSION = '1.4.1';
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -923,7 +943,7 @@ function tick(force) {
   if (DEMO) {
     if (busy || (!force && Date.now() - lastTick < 15000)) return; busy = true; lastTick = Date.now();
     fetch('data/demo-status.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-      var sh = nowSec() - j.t; j.t += sh; j.armEnd = j.armEnd ? j.armEnd + sh : 0; j.bars.forEach(function (b) { b[0] += sh; }); j.news.list.forEach(function (n) { n[0] += sh; });
+      var sh = nowSec() - j.t; j.t += sh; j.armEnd = j.armEnd ? j.armEnd + sh : 0; j.armT0 = j.armT0 ? j.armT0 + sh : 0; j.bars.forEach(function (b) { b[0] += sh; }); j.news.list.forEach(function (n) { n[0] += sh; });
       S.status = j; S.ok = true; S.err = '';
     }).finally(function () { busy = false; render(); });
     return;
@@ -1016,6 +1036,7 @@ function render() {
   } else if (token || localStorage.getItem('sgkc_tok')) { bt = 'INTEZAAR'; bm = 'EA v1.12 chart par lagao, dashboard ka JODO CODE Settings → EA jodo me likho.'; }
   var ban = $('banner'); ban.className = 'banner ' + bc + (blink ? ' glow' : '');
   $('banT').textContent = bt; $('banT').className = blink ? 'blink' : ''; $('banM').textContent = bm;
+  renderTicker(now);
   if (st && st.banner && st.banner.k === 'r' && on) alertOnce('ban_' + st.banner.t, 'SAMU GOLD KILLER: ' + st.banner.t, st.banner.m, 440); else clearAlert('ban_' + (st && st.banner ? st.banner.t : ''));
 
   // account
@@ -1079,6 +1100,17 @@ function renderAnalysis(st, bars, r30, r60, slot, reg, nn, v, now) {
   if (nn.minsTo !== null && nn.minsTo <= 15) alertOnce('news' + nn.next[0], 'News ' + nn.minsTo + ' min me', nn.next[1], 600);
   $('lastPx').textContent = st && st.bid ? ('Bid ' + (+st.bid).toFixed(2) + ' · spread $' + (+st.sp).toFixed(2)) : '';
   if ($('pg-ana').classList.contains('on')) drawChart();
+}
+// v1.4.1: news patti (sirf text badle to dobara banao, warna animation chalta rahe)
+function renderTicker(now) {
+  var it = L.newsTicker(newsList(), now), rl = $('tickRl');
+  var one = it.length ? it.map(function (x) { return '<i class="' + (x.hot ? 'hot' : x.soon ? 'soon' : '') + '">📰 ' + esc(x.at) + ' IST · ' + esc(x.name) + ' · ' + esc(x.left) + (x.hot ? ' · START band' : '') + '</i>'; }).join('')
+    : '<i>✓ Agle 24 ghante koi badi USD news nahi</i>';
+  var key = it.map(function (x) { return x.t + x.left; }).join('|') || 'none';
+  if (rl.dataset.k === key) return;
+  rl.dataset.k = key;
+  rl.innerHTML = one + one;                                  // do baar: -50% tak chalke bina jhatke ke ghoomta hai
+  rl.style.setProperty('--dur', Math.max(14, Math.round((it.length || 1) * 9)) + 's');
 }
 function renderCycles(st) {
   var el = $('cycs'), list = [];
