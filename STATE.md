@@ -1,11 +1,12 @@
 # STATE — SAMU GOLD KILLER COMMAND
 
 ## Abhi
-**v1.3.0**, 2 Dec 2026 — ring: START nahi = market mood, START = naya countdown GREEN, SAFE EXIT = RED; ANALYSIS ~7 sec jaanch; EA v1.10 SAFE EXIT.
+**v1.3.1**, 2 Dec 2026 — news ke 30 min pehle / baad START nahi (app + EA v1.11).
 
 ## Version history
 | Version | Date | Kya |
 |---|---|---|
+| v1.3.1 | 2 Dec 2026 | Owner: "high news time me START dabaya to bhi trade nahi — 30 min pehle aur 30 min baad". Jaanch: v1.07 (StartOverride) se START par news ki rok hat gayi thi → news me START = trade lagta tha. **EA v1.11**: news ±30 min me app / chart START mana ("Ignored: NEWS TIME"), START chalu ho tab bhi naya pending nahi (`newsStop = newsBlock`), banner "NEWS TIME" laal, SafeNewsMin 15 → 30. StartOverride ab sirf Shaant check hatata hai. **App**: `L.newsLock` — news ±30 min me START dabane par "NEWS TIME — trade nahi", command nahi jaata. |
 | v1.3.0 | 2 Dec 2026 | Owner: "START ke beech news / bada move aaye to ring RED ho aur thoda profit lekar band, loss me nahi; ANALYSIS dabane par 5–10 sec jaanch phir signal". **Ring** (`L.ring`): START nahi = market ka live mood GREEN/RED; START = naye sire se window countdown GREEN; EA SAFE EXIT = RED + core "SAFE EXIT · profit ka intezaar" + awaaz/notification. **EA v1.10 SAFE EXIT** (START ke beech, phone band ho tab bhi): news 15 min me / 5 min $6 range / 15 min $8 ek disha (START se pehle ka nahi) / L6 → START band; BUY+SELL kul $1+ ya ek side $1+ → band, loss me kabhi nahi. Window / TP / STOP ke baad bhi kul profit niyam. STOP button = "PROFIT ME BAND KARO". **ANALYSIS**: 7 step progress (~7 sec, taaza status.json), phir TRADE LO / AVOID. status.json me `safe`. |
 | v1.2.0 | 2 Dec 2026 | Owner: "din me 90% RED, RED par START karke bhi kam DD me success". Wajah: (1) itihaas slot me ek bhi −$1000 din = hamesha RED (101 din me deep-bounce −$4k ek-do baar) → 48 me se ~21–31 slot hamesha RED; (2) 30 min $10 / 1 ghanta $20 = RED, par aaj gold ka aam 30 min range $14–17; (3) ek bhi laal kaaran = RED, score 52 par bhi. Ab: **sirf GREEN / RED** (owner ka faisla). RED = EA offline, news 30 min ke andar, ya score 50+. Score: bada trend 40, achanak tez (aaj ke aam range ka 1.8x) 25, $25+ / 30 min 25, news 30–60 min 25, itihaas sirf jeet % (plWorst nahi). Naya `L.trend` (seedhapan = net/raasta, $0.80 palte), `L.medRange`, `L.advice`. COMMAND par **🔍 ANALYSIS** button: SIDEWAYS / HALKA TREND / BADA TREND, TRADE LO / AVOID, sujhaav window/TP + "lagao" button. Simulator (Twelve Data XAU/USD M1, 28 Nov–2 Dec, ~3.5 din, ruff): 30m/1TP sabse kam DD har halat me; sideways START → 20% me 30 min me TP, trend → 64%; sabse bure DD sideways ke baad bhi aaye (pichhla 30 min aage ka bada DD nahi batata). EA v1.09 (ea/). |
 | v1.1.2 | 25 Nov 2026 | Phone par CLOSE SELL daba ke rakhne se "CLOSE" text select ho gaya aur hold toot gaya. Buttons par user-select none + touch-callout none + touch-action none + pointer capture. Merge push par GitHub ne Pages nahi chalaya tha, dusre chhote merge se dobara. |
@@ -18,7 +19,7 @@
 2. GitHub → Settings → Developer settings → Fine-grained token → sirf is repo → Contents: Read and write. Expiry 90 din.
 3. App → SETTINGS → token + PIN save → "Connection jaancho".
 4. VPS MT5 → Tools → Options → Expert Advisors → Allow WebRequest → `https://api.github.com`.
-5. `SAMU GOLD KILLER v1.10` (VPS Helper se aata hai) → XAUUSDm chart → `ControlMode = APP`, `GitHubToken` khaali.
+5. `SAMU GOLD KILLER v1.11` (VPS Helper se aata hai) → XAUUSDm chart → `ControlMode = APP`, `GitHubToken` khaali.
 6. Dashboard ka JODO CODE → app Settings → "EA jodo".
 7. App me hara "EA LIVE" dikhe → START.
 
@@ -30,7 +31,7 @@
 - Repo public hai: live branch me equity / basket dikh sakta hai (account no. sirf aakhri 4 ank). Chhupana ho to live data alag private repo me (app + EA me repo badal sakte hain).
 
 ## Baaki
-- EA v1.10 samusignal/vps-ea me (VPS Helper copy + compile). Chart par v1.09 hata ke v1.10 lagana manual (token SGK_tok file me hai, JODO CODE dobara nahi chahiye). Demo 1546 par test.
+- EA v1.11 samusignal/vps-ea me (VPS Helper copy + compile). Chart par v1.10 hata ke v1.11 lagana manual (token SGK_tok file me hai, JODO CODE dobara nahi chahiye). Demo 1546 par test.
 - Naye GREEN/RED ki seema 3.5 din ke data par hai — 1–2 hafte ke live START (control.json me verdict/score) se dobara jaanchna.
 - MetaEditor me compile check (yahan compile nahi hota; tests/ea-check.js saadhi jaanch karta hai).
 - Tester me APP mode = Session1/Session2 shuru par khud START (Lab jaisa).
