@@ -69,7 +69,9 @@ body.blinkon .glow{animation:glow 1.4s ease-in-out infinite}
 .tick .lb{flex:none;height:100%;display:flex;align-items:center;padding:0 9px;font:800 10px var(--sans);letter-spacing:.12em;color:#1c1205;background:linear-gradient(180deg,var(--gold-hi),var(--gold));z-index:1}
 .tick .vw{flex:1;overflow:hidden;height:100%;position:relative}
 .tick .rl{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;white-space:nowrap;font-size:12.5px;color:var(--cream);will-change:transform;animation:tickmv var(--dur,30s) linear infinite}
-.tick .rl i{font-style:normal;padding:0 18px 0 0} .tick .rl i.hot{color:var(--red);font-weight:700} .tick .rl i.soon{color:var(--amber)}
+.tick .rl i{font-style:normal;padding:0 18px 0 0} .tick .rl i.hot{color:#ff6b6b;font-weight:800} .tick .rl i.warn{color:#ff9a9a;font-weight:700} .tick .rl i.soon{color:var(--amber)}
+.tick.warn{background:#3a0707;border-color:#a11d1d;box-shadow:0 0 12px rgba(161,29,29,.45)} .tick.warn .lb{background:linear-gradient(180deg,#d33,#8a1010);color:#fff}
+.tick.warn .lb{animation:blink 1.2s steps(2) infinite}
 @keyframes tickmv{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.tick .rl{animation-duration:calc(var(--dur,30s)*2)}}
 .bn-g{background:var(--green-bg);border-color:#1b7a52;color:var(--green)}
@@ -220,7 +222,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
   <!-- COMMAND -->
   <section class="pg on" id="pg-cmd">
     <div class="banner bn-a" id="banner"><b id="banT">SETUP</b><span id="banM">Pehle Settings me GitHub token jodo.</span></div>
-    <div class="tick" aria-label="Agli news"><span class="lb">NEWS</span><div class="vw"><div class="rl" id="tickRl"><i>News list aa rahi hai…</i></div></div></div>
+    <div class="tick" id="tick" aria-label="Agli news"><span class="lb">NEWS</span><div class="vw"><div class="rl" id="tickRl"><i>News list aa rahi hai…</i></div></div></div>
 
     <div class="vault">
       <svg viewBox="0 0 320 320" aria-hidden="true">
@@ -576,7 +578,7 @@ var SGK = (function () {
       var m = Math.round((n[0] - now) / 60);
       if (m < -30 || m > 1440) return;
       var left = m < 0 ? 'abhi aayi (' + (-m) + ' min pehle)' : m < 60 ? m + ' min me' : Math.floor(m / 60) + ' ghante ' + (m % 60) + ' min me';
-      out.push({ t: n[0], name: String(n[1] || '').replace(/^USD\s+/, ''), at: L.hm(L.istMin(n[0])), left: left, hot: m <= 30, soon: m > 30 && m <= 120 });
+      out.push({ t: n[0], name: String(n[1] || '').replace(/^USD\s+/, ''), at: L.hm(L.istMin(n[0])), left: left, hot: m <= 30, warn: m <= 60, soon: m > 60 && m <= 120 });
     });
     out.sort(function (a, b) { return a.t - b.t; });
     return out;
@@ -673,7 +675,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.4.2';
+var APP_VERSION = '1.4.3';
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -1104,8 +1106,11 @@ function renderAnalysis(st, bars, r30, r60, slot, reg, nn, v, now) {
 // v1.4.1: news patti (sirf text badle to dobara banao, warna animation chalta rahe)
 function renderTicker(now) {
   var it = L.newsTicker(newsList(), now), rl = $('tickRl');
-  var one = it.length ? it.map(function (x) { return '<i class="' + (x.hot ? 'hot' : x.soon ? 'soon' : '') + '">📰 ' + esc(x.at) + ' IST · ' + esc(x.name) + ' · ' + esc(x.left) + (x.hot ? ' · START band' : '') + '</i>'; }).join('')
+  var one = it.length ? it.map(function (x) { return '<i class="' + (x.hot ? 'hot' : x.warn ? 'warn' : x.soon ? 'soon' : '') + '">' + (x.warn ? '⚠️ ' : '📰 ') + esc(x.at) + ' IST · ' + esc(x.name) + ' · ' + esc(x.left) + (x.hot ? ' · START band' : x.warn ? ' · DHYAN' : '') + '</i>'; }).join('')
     : '<i>✓ Agle 24 ghante koi badi USD news nahi</i>';
+  var warn = it.some(function (x) { return x.warn; });
+  $('tick').classList.toggle('warn', warn);                // v1.4.3: news 1 ghanta pehle se poori patti gehri laal
+  $('tick').querySelector('.lb').textContent = warn ? '⚠ NEWS' : 'NEWS';
   var key = it.map(function (x) { return x.t + x.left; }).join('|') || 'none';
   if (rl.dataset.k === key) return;
   rl.dataset.k = key;
