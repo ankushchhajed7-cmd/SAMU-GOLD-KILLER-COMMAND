@@ -1,0 +1,69 @@
+{
+ "v": 1,
+ "from": 1796268600,
+ "at": 1796276716,
+ "list": [
+  {
+   "id": "c1796268674",
+   "t": 1796268674,
+   "src": "chart/baad",
+   "lv": "?",
+   "sc": null,
+   "why": [],
+   "s": 1796268674,
+   "win": 30,
+   "tp": 1,
+   "px": 3665.452,
+   "e": 1796268783,
+   "pl": 3.3,
+   "ex": "SAFE EXIT: 5 min me $6.1 move",
+   "lvl": 1,
+   "dd": -0.23,
+   "early": true,
+   "cl": "BUY Kul profit $3.30 (BUY 1 + SELL 1) - SAFE EXIT; SELL Kul profit $3.30 (BUY 1 + SELL 1) - SAFE EXIT",
+   "done": true
+  },
+  {
+   "id": "c1796270642",
+   "t": 1796270642,
+   "src": "chart/baad",
+   "lv": "?",
+   "sc": null,
+   "why": [],
+   "s": 1796270642,
+   "win": 30,
+   "tp": 1,
+   "px": 3664.693,
+   "e": 1796272442,
+   "pl": 9.19,
+   "ex": "window khatam",
+   "lvl": 3,
+   "dd": -5.25,
+   "early": false,
+   "cl": "BUY Kul profit $8.77 (BUY 2 + SELL 3); SELL Kul profit $8.77 (BUY 2 + SELL 3)",
+   "done": true
+  },
+  {
+   "id": "c1796272673",
+   "t": 1796272673,
+   "src": "chart/baad",
+   "lv": "GREEN",
+   "sc": 10,
+   "why": [
+    "! EA ka shaant-check fail: 30 min $6.9 (seema $5) — EA nayi basket rok sakta hai"
+   ],
+   "s": 1796272673,
+   "win": 60,
+   "tp": 2,
+   "px": 3664.182,
+   "e": 1796275811,
+   "pl": 3.56,
+   "ex": "SAFE EXIT: 5 min me $6.2 move",
+   "lvl": 8,
+   "dd": -117.04,
+   "early": true,
+   "cl": "SELL START band ke baad profit $5.40 (1 trades); BUY START band ke baad profit $1.44 (8 trades)",
+   "done": true
+  }
+ ]
+}
