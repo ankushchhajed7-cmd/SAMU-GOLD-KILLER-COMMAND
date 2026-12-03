@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1796319949,
+ "at": 1796320945,
  "list": [
   {
    "id": "c1796268674",
@@ -389,7 +389,15 @@
    "win": 30,
    "tp": 1,
    "px": 3741.637,
-   "s": 1796319038
+   "s": 1796319038,
+   "e": 1796320813,
+   "pl": 5.5,
+   "ex": "SAFE EXIT: SELL basket L6",
+   "lvl": 6,
+   "dd": -27.7,
+   "early": true,
+   "cl": "BUY Kul profit $5.80 (BUY 1 + SELL 6) - SAFE EXIT; SELL Kul profit $5.80 (BUY 1 + SELL 6) - SAFE EXIT",
+   "done": true
   }
  ]
 }
