@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1796314700,
+ "at": 1796315722,
  "list": [
   {
    "id": "c1796268674",
@@ -297,6 +297,31 @@
    "win": 30,
    "tp": 1,
    "px": 3758.692
+  },
+  {
+   "id": "a1796314697234",
+   "t": 1796314697,
+   "src": "app",
+   "lv": "RED",
+   "sc": 70,
+   "why": [
+    "! Pichhle 30 min: SIDEWAYS par TEZ — range $19.2, 14 palte (basket gehri ho sakti hai)",
+    "✕ SAFE EXIT 6 min pehle (5 min me $8.2 move) — 24 min aur ruko",
+    "✕ 12 min pehle 5 min me $10.0 ka jhatka — market abhi bechain",
+    "! EA ka shaant-check fail: 30 min $19.2 (seema $5) — EA nayi basket rok sakta hai"
+   ],
+   "win": 30,
+   "tp": 1,
+   "px": 3759.779,
+   "s": 1796314702,
+   "e": 1796315324,
+   "pl": 5.8,
+   "ex": "SAFE EXIT: 5 min me $8.1 move",
+   "lvl": 6,
+   "dd": -38.6,
+   "early": true,
+   "cl": "BUY Kul profit $5.30 (BUY 6 + SELL 1) - SAFE EXIT; SELL Kul profit $5.30 (BUY 6 + SELL 1) - SAFE EXIT",
+   "done": true
   }
  ]
 }
