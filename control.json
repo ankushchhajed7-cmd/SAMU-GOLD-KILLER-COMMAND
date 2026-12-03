@@ -1,11 +1,11 @@
 {
  "v": 1,
- "id": 1796315752563,
+ "id": 1796319024719,
  "cmd": "START",
- "ts": 1796315752,
+ "ts": 1796319024,
  "by": "app",
  "win": 30,
  "maxTP": 1,
- "verdict": "RED",
- "score": 70
+ "verdict": "GREEN",
+ "score": 10
 }
