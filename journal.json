@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1796276716,
+ "at": 1796278898,
  "list": [
   {
    "id": "c1796268674",
@@ -64,6 +64,21 @@
    "early": true,
    "cl": "SELL START band ke baad profit $5.40 (1 trades); BUY START band ke baad profit $1.44 (8 trades)",
    "done": true
+  },
+  {
+   "id": "a1796278894841",
+   "t": 1796278894,
+   "src": "app",
+   "lv": "RED",
+   "sc": 20,
+   "why": [
+    "! Pichhle 30 min: SIDEWAYS par TEZ — range $15.3, 13 palte (basket gehri ho sakti hai)",
+    "✕ Abhi 5 min me $7.5 ki chaal — EA $6 par SAFE EXIT karta hai",
+    "! EA ka shaant-check fail: 30 min $15.3 (seema $5) — EA nayi basket rok sakta hai"
+   ],
+   "win": 60,
+   "tp": 2,
+   "px": 3660.937
   }
  ]
 }
