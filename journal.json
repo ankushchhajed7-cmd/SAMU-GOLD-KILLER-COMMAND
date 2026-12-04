@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1796352954,
+ "at": 1796386309,
  "list": [
   {
    "id": "c1796268674",
@@ -455,6 +455,19 @@
    "early": true,
    "cl": "SELL TP $30.50 (3 trades); BUY App CLOSE ALL; SELL App CLOSE ALL",
    "done": true
+  },
+  {
+   "id": "a1796386306837",
+   "t": 1796386306,
+   "src": "app",
+   "lv": "GREEN",
+   "sc": 8,
+   "why": [
+    "! News 78 min me: USD Unemployment Rate"
+   ],
+   "win": 30,
+   "tp": 1,
+   "px": 3654.283
   }
  ]
 }
