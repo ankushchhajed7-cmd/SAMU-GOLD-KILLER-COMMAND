@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1796349326,
+ "at": 1796351101,
  "list": [
   {
    "id": "c1796268674",
@@ -418,6 +418,20 @@
    "early": true,
    "cl": "BUY Kul profit $5.00 (BUY 4 + SELL 1) - SAFE EXIT; SELL Kul profit $5.00 (BUY 4 + SELL 1) - SAFE EXIT",
    "done": true
+  },
+  {
+   "id": "a1796351097978",
+   "t": 1796351097,
+   "src": "app",
+   "lv": "GREEN",
+   "sc": 20,
+   "why": [
+    "! Pichhle 30 min: halka trend ↓ $8.3 (seedhapan 22%) — TP jaldi aata hai",
+    "! EA ka shaant-check fail: 30 min $13.8 (seema $5) — EA nayi basket rok sakta hai"
+   ],
+   "win": 30,
+   "tp": 1,
+   "px": 3721.822
   }
  ]
 }
