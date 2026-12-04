@@ -1,11 +1,7 @@
 {
  "v": 1,
- "id": 1796351097978,
- "cmd": "START",
- "ts": 1796351097,
- "by": "app",
- "win": 30,
- "maxTP": 1,
- "verdict": "GREEN",
- "score": 20
+ "id": 1796352795059,
+ "cmd": "CLOSE_ALL",
+ "ts": 1796352795,
+ "by": "app"
 }
