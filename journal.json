@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1796750068,
+ "at": 1796750979,
  "list": [
   {
    "id": "c1796268674",
@@ -609,6 +609,21 @@
    "win": 30,
    "tp": 1,
    "px": 3773.296
+  },
+  {
+   "id": "a1796750065169",
+   "t": 1796750065,
+   "src": "app",
+   "lv": "GREEN",
+   "sc": 35,
+   "why": [
+    "! News 46 min me: USD 10-Year Note Auction — 30 min window rakho",
+    "! EA ka shaant-check fail: 30 min $6.0 (seema $5) — EA nayi basket rok sakta hai"
+   ],
+   "win": 30,
+   "tp": 1,
+   "px": 3773.26,
+   "s": 1796750079
   }
  ]
 }
