@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1796750979,
+ "at": 1797009397,
  "list": [
   {
    "id": "c1796268674",
@@ -623,7 +623,30 @@
    "win": 30,
    "tp": 1,
    "px": 3773.26,
-   "s": 1796750079
+   "s": 1796750079,
+   "e": 1796751014,
+   "pl": 5.2,
+   "ex": "SAFE EXIT: News USD 10-Year Note Auction 23:30 IST",
+   "lvl": 3,
+   "dd": -2.4,
+   "early": true,
+   "cl": "BUY Kul profit $5.20 (BUY 1 + SELL 3) - SAFE EXIT; SELL Kul profit $5.20 (BUY 1 + SELL 3) - SAFE EXIT",
+   "done": true
+  },
+  {
+   "id": "a1797009394329",
+   "t": 1797009394,
+   "src": "app",
+   "lv": "RED",
+   "sc": 10,
+   "why": [
+    "! Pichhle 30 min: SIDEWAYS par TEZ — range $15.3, 14 palte (basket gehri ho sakti hai)",
+    "✕ Abhi 5 min me $6.0 ki chaal — EA $6 par SAFE EXIT karta hai",
+    "✕ 30 min range $15.3 — $7 ya zyada — risk zyada (EA v1.19 START nahi rokta)"
+   ],
+   "win": 15,
+   "tp": 1,
+   "px": 3714.487
   }
  ]
 }
