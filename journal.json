@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1797265029,
+ "at": 1797265158,
  "list": [
   {
    "id": "c1796268674",
@@ -972,6 +972,22 @@
    "win": 15,
    "tp": 1,
    "px": 3675.929
+  },
+  {
+   "id": "a1797265030371",
+   "t": 1797265030,
+   "src": "app",
+   "lv": "RED",
+   "sc": 60,
+   "why": [
+    "! Pichhle 30 min: SIDEWAYS par TEZ — range $13.8, 11 palte (basket gehri ho sakti hai)",
+    "✕ 11 min pehle 5 min me $7.8 ka jhatka — market abhi bechain",
+    "✕ 30 min range $13.8 — $7 ya zyada — risk zyada (EA v1.19 START nahi rokta)"
+   ],
+   "win": 15,
+   "tp": 1,
+   "px": 3676.247,
+   "s": 1797265038
   }
  ]
 }
