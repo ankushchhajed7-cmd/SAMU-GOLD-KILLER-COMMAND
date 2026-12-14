@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1797250031,
+ "at": 1797265029,
  "list": [
   {
    "id": "c1796268674",
@@ -948,7 +948,30 @@
    "win": 15,
    "tp": 1,
    "px": 3687.87,
-   "s": 1797249653
+   "s": 1797249653,
+   "e": 1797253385,
+   "pl": 15.2,
+   "ex": "window khatam",
+   "lvl": 10,
+   "dd": -400,
+   "early": false,
+   "cl": "SELL RED +2; SELL RED +3; SELL RED +3; BUY Kul profit $5.90 (BUY 2 + SELL 5); SELL Kul profit $5.90 (BUY 2 + SELL 5)",
+   "done": true
+  },
+  {
+   "id": "a1797265030371",
+   "t": 1797265030,
+   "src": "app",
+   "lv": "RED",
+   "sc": 60,
+   "why": [
+    "! Pichhle 30 min: SIDEWAYS par TEZ — range $13.8, 11 palte (basket gehri ho sakti hai)",
+    "✕ 11 min pehle 5 min me $7.8 ka jhatka — market abhi bechain",
+    "✕ 30 min range $13.8 — $7 ya zyada — risk zyada (EA v1.19 START nahi rokta)"
+   ],
+   "win": 15,
+   "tp": 1,
+   "px": 3675.929
   }
  ]
 }
