@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1797309897,
+ "at": 1797327932,
  "list": [
   {
    "id": "c1796268674",
@@ -1018,7 +1018,26 @@
    "win": 15,
    "tp": 1,
    "px": 3697.017,
-   "s": 1797309835
+   "s": 1797309835,
+   "e": 1797312608,
+   "pl": 8.5,
+   "ex": "window khatam",
+   "lvl": 7,
+   "dd": -80.2,
+   "early": false,
+   "cl": "SELL RED +1; SELL RED +1; BUY Kul profit $5.10 (BUY 1 + SELL 3); SELL Kul profit $5.10 (BUY 1 + SELL 3)",
+   "done": true
+  },
+  {
+   "id": "a1797327929719",
+   "t": 1797327929,
+   "src": "app",
+   "lv": "GREEN",
+   "sc": 0,
+   "why": [],
+   "win": 15,
+   "tp": 1,
+   "px": 3698.328
   }
  ]
 }
