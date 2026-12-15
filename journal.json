@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1797335689,
+ "at": 1797353048,
  "list": [
   {
    "id": "c1796268674",
@@ -1084,7 +1084,30 @@
    "win": 15,
    "tp": 1,
    "px": 3696.442,
-   "s": 1797335625
+   "s": 1797335625,
+   "e": 1797338936,
+   "pl": 3.1,
+   "ex": "window khatam",
+   "lvl": 8,
+   "dd": -114.5,
+   "early": false,
+   "cl": "SELL RED +1; SELL RED +2",
+   "done": true
+  },
+  {
+   "id": "a1797353045280",
+   "t": 1797353045,
+   "src": "app",
+   "lv": "RED",
+   "sc": 10,
+   "why": [
+    "! Pichhle 30 min: SIDEWAYS par TEZ — range $12.9, 12 palte (basket gehri ho sakti hai)",
+    "✕ Abhi 5 min me $6.1 ki chaal — EA $6 par SAFE EXIT karta hai",
+    "✕ 30 min range $12.9 — $7 ya zyada — risk zyada (EA v1.19 START nahi rokta)"
+   ],
+   "win": 15,
+   "tp": 1,
+   "px": 3693.029
   }
  ]
 }
