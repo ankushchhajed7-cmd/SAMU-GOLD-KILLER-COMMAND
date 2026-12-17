@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1797481635,
+ "at": 1797481725,
  "list": [
   {
    "id": "c1796268674",
@@ -1205,6 +1205,20 @@
    "win": 15,
    "tp": 1,
    "px": 3679.801
+  },
+  {
+   "id": "c1797481640",
+   "t": 1797481640,
+   "src": "chart/baad",
+   "lv": "GREEN",
+   "sc": 10,
+   "why": [
+    "! EA ka shaant-check fail: 30 min $5.9 (seema $0) — EA nayi basket rok sakta hai"
+   ],
+   "s": 1797481640,
+   "win": 15,
+   "tp": 1,
+   "px": 3679.396
   }
  ]
 }
