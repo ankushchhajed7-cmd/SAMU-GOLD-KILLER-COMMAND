@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1797495979,
+ "at": 1797500984,
  "list": [
   {
    "id": "c1796268674",
@@ -1258,6 +1258,17 @@
    "early": false,
    "cl": "BUY Kul profit $5.80 (BUY 5 + SELL 2); SELL Kul profit $5.80 (BUY 5 + SELL 2)",
    "done": true
+  },
+  {
+   "id": "a1797500981237",
+   "t": 1797500981,
+   "src": "app",
+   "lv": "GREEN",
+   "sc": 0,
+   "why": [],
+   "win": 15,
+   "tp": 1,
+   "px": 3682.693
   }
  ]
 }
