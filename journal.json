@@ -1,7 +1,7 @@
 {
  "v": 1,
  "from": 1796268600,
- "at": 1798596191,
+ "at": 1798600040,
  "list": [
   {
    "id": "c1796268674",
@@ -1568,6 +1568,19 @@
    "early": false,
    "cl": "BUY RED +1; BUY RED +2; BUY Kul profit $5.50 (BUY 6 + SELL 1); SELL Kul profit $5.50 (BUY 6 + SELL 1)",
    "done": true
+  },
+  {
+   "id": "a1798600036895",
+   "t": 1798600036,
+   "src": "app",
+   "lv": "RED",
+   "sc": 0,
+   "why": [
+    "✕ 30 min range $7.3 — $7 ya zyada — risk zyada (EA v1.19 START nahi rokta)"
+   ],
+   "win": 15,
+   "tp": 1,
+   "px": 3555.647
   }
  ]
 }
